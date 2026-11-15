@@ -1925,11 +1925,17 @@
   }
 
   function availableModulesFor(type) {
-    return state.modules.filter(function (module) {
-      return module.types.indexOf('*') >= 0 || module.types.indexOf(type) >= 0;
+    // 插件宿主模型：任何项目都能装任何插件。
+    // types 只决定「新建时推荐哪些」，这里不再按类型过滤。
+    var list = state.modules.slice();
+    list.sort(function (a, b) {
+      var aRecommended = (type && a.types.indexOf(type) >= 0) ? 0 : 1;
+      var bRecommended = (type && b.types.indexOf(type) >= 0) ? 0 : 1;
+      if (aRecommended !== bRecommended) return aRecommended - bRecommended;
+      return String(a.label).localeCompare(String(b.label));
     });
+    return list;
   }
-
   function moduleDef(key) {
     for (var i = 0; i < state.modules.length; i += 1) {
       if (state.modules[i].key === key) return state.modules[i];
@@ -2515,7 +2521,11 @@
 
   function buildModuleSection(project, key) {
     var def = moduleDef(key);
-    var section = h('section', { class: 'module-section' });
+    var section = h('section', {
+      class: 'module-section',
+      id: 'module-' + key,
+      'data-module-key': key
+    });
     section.appendChild(h('h2', { class: 'module-title', text: def ? def.label : moduleLabel(key) }));
 
     // 该模块声明了图形编辑器（如钢琴卷帘、和弦板）时，交给 StudioModules 渲染

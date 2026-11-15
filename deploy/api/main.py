@@ -31,6 +31,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from fastapi import FastAPI, Header, HTTPException, Query, Request, Response
+from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -1036,6 +1037,14 @@ def works_route() -> dict[str, Any]:
                 "cover": f"{STUDIO_BASE}/ll/{slug}/api/file?path={quote(cover_rel)}" if cover_rel else "",
                 "audio": f"{STUDIO_BASE}/ll/{slug}/api/file?path={quote(audio_rel)}",
             })
+    # 追加工作台「发布」面板里发布的内容（文件 / 链接 / 文本 / 合集）
+    if PUBLISH_ROOT.is_dir():
+        for _dir in sorted(PUBLISH_ROOT.iterdir()):
+            if not _dir.is_dir():
+                continue
+            _entry = _publish_entry(_dir)
+            if _entry:
+                items.append(_entry)
     items.sort(key=lambda item: item.get("updatedAt") or "", reverse=True)
     return {"ok": True, "works": items}
 
@@ -1061,3 +1070,85 @@ def sponsor_qr(data: str = Query(..., min_length=8, max_length=1024)) -> Respons
         media_type="image/png",
         headers={"Cache-Control": "no-store"},
     )
+
+# =====================================================================
+# 首页发布：工作站「发布」面板里的任意内容（文件 / 链接 / 文本 / 合集）
+# =====================================================================
+PUBLISH_ROOT = Path(os.getenv("PUBLISH_ROOT", "/srv/files/发布"))
+
+_PUBLISH_IMAGE = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif", ".bmp"}
+
+
+def _publish_entry(directory: Path) -> dict[str, Any] | None:
+    meta_file = directory / "entry.json"
+    if not meta_file.is_file():
+        return None
+    try:
+        meta = json.loads(meta_file.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+    if not meta.get("visible", True):
+        return None
+    files = []
+    for item in sorted(directory.rglob("*")):
+        if item.is_file() and item.name != "entry.json":
+            rel = item.relative_to(directory).as_posix()
+            files.append({
+                "name": item.name,
+                "path": rel,
+                "size": item.stat().st_size,
+                "kind": "image" if item.suffix.lower() in _PUBLISH_IMAGE else "file",
+            })
+    cover_file = next((f for f in files if f["kind"] == "image"), None)
+    entry_id = meta.get("id") or directory.name
+    first_link = ""
+    for link in meta.get("links") or []:
+        if isinstance(link, dict) and link.get("url"):
+            first_link = str(link["url"])
+            break
+    if not first_link and files:
+        first_link = f"/api/publish-file/{entry_id}?path={urllib.parse.quote(files[0]['path'])}"
+    return {
+        "id": entry_id,
+        "name": meta.get("title") or "未命名",
+        "type": meta.get("kind") or "mixed",
+        "summary": meta.get("summary") or "",
+        "body": meta.get("body") or "",
+        "tags": meta.get("tags") or [],
+        "links": meta.get("links") or [],
+        "files": files,
+        "updatedAt": meta.get("updatedAt") or meta.get("createdAt") or "",
+        "publishedAt": meta.get("createdAt") or "",
+        "hasAudio": False,
+        "url": first_link,
+        "cover": (f"/api/publish-file/{entry_id}?path={urllib.parse.quote(cover_file['path'])}"
+                  if cover_file else ""),
+        "kind": "publish",
+    }
+
+
+@app.get("/api/publish-file/{entry_id}")
+def publish_file_route(entry_id: str, path: str = Query("")) -> Any:
+    """首页发布里的文件（图片/音频/视频/文档都能直接打开）。"""
+    if not re.fullmatch(r"pub-[A-Za-z0-9_-]{6,40}", entry_id or ""):
+        raise HTTPException(status_code=404, detail="not found")
+    base = (PUBLISH_ROOT / entry_id).resolve()
+    target = (base / path).resolve()
+    if base not in target.parents or not target.is_file():
+        raise HTTPException(status_code=404, detail="not found")
+    return FileResponse(str(target))
+
+
+@app.get("/api/publications")
+def publications_route() -> dict[str, Any]:
+    """只列发布内容（不含工作站作品）。"""
+    items: list[dict[str, Any]] = []
+    if PUBLISH_ROOT.is_dir():
+        for directory in sorted(PUBLISH_ROOT.iterdir()):
+            if not directory.is_dir():
+                continue
+            entry = _publish_entry(directory)
+            if entry:
+                items.append(entry)
+    items.sort(key=lambda item: item.get("updatedAt") or "", reverse=True)
+    return {"ok": True, "publications": items}

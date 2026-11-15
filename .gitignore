@@ -45,3 +45,5 @@ shots/**/chrome-profile*/
 shots/**/cp[0-9]*/
 shots/music/cp*/
 shots/music/chrome-profile*/
+shots/*-cp*/
+shots/studio-cp*/

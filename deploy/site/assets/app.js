@@ -513,11 +513,14 @@
 
   var TYPE_LABEL = {
     music: "音乐", lyrics: "歌词", art: "绘画", code: "代码",
-    video: "视频", story: "剧情", world: "世界观", oc: "OC", other: "其他"
+    video: "视频", story: "剧情", world: "世界观", oc: "OC", other: "其他",
+    // 工作台「发布」面板的内容类型
+    "作品": "作品", "文件": "文件", "链接": "链接", "文本": "文本", "合集": "合集", mixed: "发布", publish: "发布"
   };
   var TYPE_ICON = {
     music: "♪", lyrics: "✎", art: "✦", code: "⌘",
-    video: "▶", story: "❧", world: "◉", oc: "☺", other: "⋯"
+    video: "▶", story: "❧", world: "◉", oc: "☺", other: "⋯",
+    "作品": "◈", "文件": "▤", "链接": "↗", "文本": "¶", "合集": "▦", mixed: "◈", publish: "◈"
   };
 
   fetch("/api/works", { credentials: "same-origin" })
@@ -543,7 +546,10 @@
   function buildCard(item) {
     var card = document.createElement("a");
     card.className = "work work--item";
-    card.href = item.url || "#work";
+    card.href = item.url || (item.links && item.links[0] && item.links[0].url) || "#work";
+    if (!item.url && !(item.links && item.links.length)) {
+      card.removeAttribute("target");
+    }
     card.target = "_blank";
     card.rel = "noopener noreferrer";
 

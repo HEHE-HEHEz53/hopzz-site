@@ -1,0 +1,173 @@
+/* 工作台外壳样式（console.js / panels.js 自带各自样式） */
+
+body.ws-locked { overflow: hidden; }
+
+.ws-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 2.5vh 2vw;
+  background: rgba(28, 26, 24, 0.32);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.ws-overlay.is-open { display: flex; }
+
+.ws-panel {
+  width: min(1200px, 96vw);
+  height: min(860px, 92vh);
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  overflow: hidden;
+  background: rgba(252, 251, 249, 0.96);
+  border: 1px solid rgba(40, 36, 32, 0.1);
+  box-shadow: 0 40px 90px -32px rgba(30, 24, 18, 0.5);
+  color: #2b2825;
+  font-size: 14px;
+}
+
+.ws-head {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 14px 18px;
+  border-bottom: 1px solid rgba(40, 36, 32, 0.08);
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.ws-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: #6f675f;
+  flex: 0 0 auto;
+}
+.ws-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #b8834f;
+  box-shadow: 0 0 0 3px rgba(184, 131, 79, 0.16);
+}
+
+.ws-tabs {
+  display: flex;
+  gap: 4px;
+  flex: 1 1 auto;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.ws-tabs::-webkit-scrollbar { height: 0; }
+
+.ws-tab {
+  flex: 0 0 auto;
+  padding: 7px 14px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: #6f675f;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+.ws-tab:hover { background: rgba(40, 36, 32, 0.05); color: #2b2825; }
+.ws-tab.is-active {
+  background: rgba(184, 131, 79, 0.12);
+  border-color: rgba(184, 131, 79, 0.28);
+  color: #8a5a2b;
+  font-weight: 600;
+}
+
+.ws-close {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 0;
+  background: transparent;
+  color: #6f675f;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.ws-close:hover { background: rgba(40, 36, 32, 0.06); color: #2b2825; }
+
+.ws-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 18px 20px 22px;
+  scroll-behavior: smooth;
+}
+
+.ws-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: #8b837a;
+  font-size: 14px;
+}
+
+/* 控制台跳转到插件后高亮一下 */
+.module-section.is-flash {
+  animation: wbFlash 1.3s ease;
+}
+@keyframes wbFlash {
+  0% { box-shadow: 0 0 0 0 rgba(184, 131, 79, 0.0); }
+  18% { box-shadow: 0 0 0 3px rgba(184, 131, 79, 0.32); }
+  100% { box-shadow: 0 0 0 0 rgba(184, 131, 79, 0); }
+}
+
+@media (max-width: 720px) {
+  .ws-overlay { padding: 0; }
+  .ws-panel { width: 100vw; height: 100dvh; border-radius: 0; }
+  .ws-head { padding: 10px 12px; gap: 10px; }
+  .ws-brand { display: none; }
+  .ws-body { padding: 12px 12px 18px; }
+}
+/* ---------------- 嵌在工台里时去掉自己的外框 ---------------- */
+.ws-body > .cn-console {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  min-height: 100%;
+}
+
+/* 轨道标签列加宽，允许两行，避免「片段 / …」被截断 */
+@media (min-width: 721px) {
+  .ws-body .cn-ruler,
+  .ws-body .cn-track {
+    grid-template-columns: 190px minmax(0, 1fr);
+  }
+  .ws-body .cn-track-head {
+    width: 190px;
+    align-items: flex-start;
+    gap: 6px;
+    padding-top: 2px;
+  }
+  .ws-body .cn-track-open {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    line-height: 1.32;
+  }
+}
+/* 工台内的类型徽标放宽一点，别把 SECTION/DELIVERY 截断 */
+.ws-body .cn-kind {
+  max-width: 66px;
+  font-size: 8.5px;
+  letter-spacing: 0.02em;
+}
+.ws-body .cn-lane { height: 34px; }
+.ws-body .cn-console { max-width: 100%; }

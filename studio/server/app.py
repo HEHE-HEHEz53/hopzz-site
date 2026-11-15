@@ -126,7 +126,7 @@ def _mount_routers() -> None:
     except ModuleNotFoundError:
         pass
 
-    for mod_name, attr in (("projects", "router"), ("media", "router"), ("ai", "router"), ("share", "router")):
+    for mod_name, attr in (("projects", "router"), ("media", "router"), ("ai", "router"), ("share", "router"), ("plugins", "router"), ("merge", "router")):
         try:
             mod = __import__(mod_name)
         except ModuleNotFoundError:

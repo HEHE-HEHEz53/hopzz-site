@@ -476,13 +476,12 @@ def _clean_sections(raw: Any) -> list[dict[str, Any]]:
 
 
 def _module_applies(module_id: str, project_type: str) -> bool:
-    spec = MODULES.get(module_id)
-    if not spec:
-        return False
-    allowed = spec.get("types") or ["*"]
-    return "*" in allowed or project_type in allowed
+    """插件与项目类型解耦：任何类型都能安装任何插件。
 
-
+    `types` 只作为「新建项目时的推荐插件」，不再是限制条件。
+    这样工作台才像 VST 宿主：乐器、效果器、分析器想装就装。
+    """
+    return module_id in MODULES
 def _clean_modules(raw: Any, project_type: str) -> list[str]:
     if raw is None:
         return []
