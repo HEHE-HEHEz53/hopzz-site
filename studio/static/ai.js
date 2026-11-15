@@ -71,7 +71,7 @@
     '.sai-root.sai-away .sai-ball{display:none;}',
 
     '.sai-win{position:fixed;right:28px;top:50%;transform:translateY(-50%) scale(.97);',
-    'display:flex;flex-direction:column;width:min(520px,92vw);height:min(70vh,640px);',
+    'display:flex;flex-direction:column;width:min(520px,92vw);height:min(76vh,700px);',
     'min-height:360px;border:1px solid var(--glass-line,rgba(255,255,255,.72));border-radius:18px;',
     'background:var(--glass-strong,rgba(255,255,255,.78));color:var(--text,#232b33);',
     '-webkit-backdrop-filter:blur(var(--glass-blur,18px)) saturate(140%);',
@@ -178,7 +178,7 @@
     'background:var(--accent-softer,rgba(63,139,134,.06));font-size:11.5px;line-height:1.7;',
     'color:var(--text,#232b33);white-space:pre-wrap;word-break:break-word;',
     'font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;}',
-    '.sai-cfg-body{flex:1;min-height:0;overflow-y:auto;padding:12px 14px 20px;display:flex;flex-direction:column;gap:10px;}',
+    '.sai-cfg-body{flex:1;min-height:0;overflow-y:scroll;padding:12px 14px 24px;scrollbar-width:thin;display:flex;flex-direction:column;gap:10px;}',
     '.sai-provider-list{display:flex;flex-direction:column;gap:6px;}',
     '.sai-provider{appearance:none;text-align:left;border:1px solid var(--line,rgba(35,43,51,.09));',
     'border-radius:10px;background:var(--glass-soft,rgba(255,255,255,.42));padding:8px 10px;',
@@ -212,7 +212,18 @@
     '.sai-root.sai-open .sai-win{transform:none;}',
     '.sai-ball{right:16px;bottom:16px;}',
     '.sai-sess-acts{opacity:1;}',
-    '}'
+    '}',
+    '.sai-page{background:var(--panel-solid,#fdfcf9)!important;}',
+    '.sai-page-head{background:var(--panel-solid,#fdfcf9);position:relative;z-index:3;box-shadow:0 1px 0 var(--line,rgba(35,43,51,.09));}',
+    '.sai-win{background:var(--panel-solid,#fdfcf9);}',
+    '.sai-head{background:var(--panel-solid,#fdfcf9);border-radius:inherit;}',
+    '.sai-select{appearance:none;border:1px solid var(--line-strong,rgba(35,43,51,.17));border-radius:8px;',
+    'background:var(--panel-solid,#fdfcf9);color:var(--text,#232b33);font-size:12px;padding:7px 26px 7px 9px;',
+    'outline:none;font-family:inherit;cursor:pointer;width:100%;',
+    'background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);',
+    'background-position:calc(100% - 14px) 52%,calc(100% - 9px) 52%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;}',
+    '.sai-select:focus{border-color:var(--accent,#3f8b86);}',
+    '.sai-preset-hint{font-size:10.5px;color:var(--text-faint,#939ca7);margin-top:-2px;}',
   ].join('');
 
   var state = {
@@ -238,6 +249,77 @@
   };
 
   var refs = {};
+
+  // 常用模型预设：按厂商分组，选中后自动填接口地址和模型名
+  var MODEL_PRESETS = [
+    { group: 'DeepSeek', base: 'https://api.deepseek.com/v1', items: [
+      ['DeepSeek V3 对话', 'deepseek-chat'],
+      ['DeepSeek 推理 R1', 'deepseek-reasoner'],
+    ] },
+    { group: 'Moonshot Kimi', base: 'https://api.moonshot.cn/v1', items: [
+      ['Kimi K2', 'kimi-k2-0711-preview'],
+      ['Moonshot 8K', 'moonshot-v1-8k'],
+      ['Moonshot 32K', 'moonshot-v1-32k'],
+      ['Moonshot 128K', 'moonshot-v1-128k'],
+    ] },
+    { group: '通义千问（阿里）', base: 'https://dashscope.aliyuncs.com/compatible-mode/v1', items: [
+      ['Qwen Max', 'qwen-max'],
+      ['Qwen Plus', 'qwen-plus'],
+      ['Qwen Turbo', 'qwen-turbo'],
+      ['Qwen 长文本', 'qwen-long'],
+    ] },
+    { group: '智谱 GLM', base: 'https://open.bigmodel.cn/api/paas/v4', items: [
+      ['GLM-4 Plus', 'glm-4-plus'],
+      ['GLM-4 Air', 'glm-4-air'],
+      ['GLM-4 Flash（免费）', 'glm-4-flash'],
+    ] },
+    { group: '字节豆包（火山方舟）', base: 'https://ark.cn-beijing.volces.com/api/v3', items: [
+      ['豆包 Pro 32K', 'doubao-pro-32k'],
+      ['豆包 Lite', 'doubao-lite-32k'],
+    ] },
+    { group: 'OpenAI', base: 'https://api.openai.com/v1', items: [
+      ['GPT-4o', 'gpt-4o'],
+      ['GPT-4o mini', 'gpt-4o-mini'],
+      ['GPT-4.1', 'gpt-4.1'],
+      ['GPT-4.1 mini', 'gpt-4.1-mini'],
+      ['o3-mini', 'o3-mini'],
+      ['o1', 'o1'],
+    ] },
+    { group: 'OpenRouter（聚合，含 Claude/Gemini/Grok）', base: 'https://openrouter.ai/api/v1', items: [
+      ['Claude 3.7 Sonnet', 'anthropic/claude-3.7-sonnet'],
+      ['Claude 3.5 Sonnet', 'anthropic/claude-3.5-sonnet'],
+      ['Claude 3.5 Haiku', 'anthropic/claude-3.5-haiku'],
+      ['Gemini 2.0 Flash', 'google/gemini-2.0-flash-001'],
+      ['Gemini 2.5 Pro', 'google/gemini-2.5-pro-preview'],
+      ['Grok 2', 'x-ai/grok-2-1212'],
+      ['Llama 3.3 70B', 'meta-llama/llama-3.3-70b-instruct'],
+      ['GPT-4o（走 OpenRouter）', 'openai/gpt-4o'],
+    ] },
+    { group: 'xAI Grok', base: 'https://api.x.ai/v1', items: [
+      ['G', 'r'],
+      ['g', 'r'],
+    ] },
+    { group: 'Mistral', base: 'https://api.mistral.ai/v1', items: [
+      ['Mistral Large', 'mistral-large-latest'],
+      ['Mistral Small', 'mistral-small-latest'],
+    ] },
+    { group: 'Groq（速度快）', base: 'https://api.groq.com/openai/v1', items: [
+      ['Llama 3.3 70B', 'llama-3.3-70b-versatile'],
+      ['Llama 3.1 8B', 'llama-3.1-8b-instant'],
+      ['Mixtral 8x7B', 'mixtral-8x7b-32768'],
+    ] },
+    { group: '硅基流动 SiliconFlow', base: 'https://api.siliconflow.cn/v1', items: [
+      ['Qwen 2.5 72B', 'Qwen/Qwen2.5-72B-Instruct'],
+      ['DeepSeek V3', 'deepseek-ai/DeepSeek-V3'],
+      ['GLM-4 9B', 'THUDM/glm-4-9b-chat'],
+    ] },
+    { group: '本地 / 自建', base: 'http://127.0.0.1:11434/v1', items: [
+      ['Ollama Llama3', 'llama3'],
+      ['Ollama Qwen2.5', 'qwen2.5'],
+      ['LM Studio（默认）', 'local-model'],
+    ] },
+  ];
+
 
   // ------------------------------------------------------------ DOM 工具
 
@@ -749,6 +831,14 @@
       refs.fKey.value = '';
       refs.fKey.placeholder = editing.hasKey ? '已配置（留空则不修改）' : '填写 API Key';
       refs.fDefault.checked = !!editing.isDefault;
+      if (refs.fPreset) {
+        var wanted = (editing.baseUrl || '') + '|' + (editing.model || '');
+        var matched = '';
+        for (var oi = 0; oi < refs.fPreset.options.length; oi += 1) {
+          if (refs.fPreset.options[oi].value === wanted) { matched = wanted; break; }
+        }
+        refs.fPreset.value = matched;
+      }
     }
   }
 
@@ -1321,6 +1411,29 @@
     fBase.type = 'url';
     fBase.placeholder = 'https://api.deepseek.com/v1';
     baseLabel.appendChild(fBase);
+    var presetLabel = make('label', 'sai-label', '常用模型（选一个自动填地址和名称）');
+    var fPreset = document.createElement('select');
+    fPreset.className = 'sai-select';
+    var emptyOpt = document.createElement('option');
+    emptyOpt.value = '';
+    emptyOpt.textContent = '— 自定义（自己填下面两项）—';
+    fPreset.appendChild(emptyOpt);
+    MODEL_PRESETS.forEach(function (group) {
+      var optGroup = document.createElement('optgroup');
+      optGroup.label = group.group;
+      group.items.forEach(function (pair) {
+        var opt = document.createElement('option');
+        opt.value = group.base + '|' + pair[1];
+        opt.textContent = pair[0] + ' · ' + pair[1];
+        optGroup.appendChild(opt);
+      });
+      fPreset.appendChild(optGroup);
+    });
+    presetLabel.appendChild(fPreset);
+    presetLabel.appendChild(make('span', 'sai-preset-hint',
+      '共 ' + MODEL_PRESETS.reduce(function (n, g) { return n + g.items.length; }, 0) +
+      ' 个常用模型，按厂商分组；没有你的就选「自定义」。'));
+
     var modelLabel = make('label', 'sai-label', '模型名称');
     var fModel = document.createElement('input');
     fModel.className = 'sai-field';
@@ -1343,6 +1456,7 @@
     var cfgHint = make('div', 'sai-hint',
       'Key 只保存在服务器数据库里；也可以用服务器环境变量 studio_ai_key 提供。' +
       'OpenAI 兼容接口：地址填到 /v1 为止。');
+    form.appendChild(presetLabel);
     form.appendChild(baseLabel);
     form.appendChild(modelLabel);
     form.appendChild(keyLabel);
@@ -1386,6 +1500,7 @@
     refs.fModel = fModel;
     refs.fKey = fKey;
     refs.fDefault = fDefault;
+    refs.fPreset = fPreset;
 
     // 事件
     btnNew.addEventListener('click', function () {
@@ -1418,6 +1533,18 @@
     mapCopy.addEventListener('click', copyMarkdown);
     cfgBack.addEventListener('click', function () {
       setPage('chat');
+    });
+    fPreset.addEventListener('change', function () {
+      var value = fPreset.value || '';
+      if (!value) {
+        setCfgStatus('已切换到自定义，手动填地址和模型名');
+        return;
+      }
+      var parts = value.split('|');
+      fBase.value = parts[0] || '';
+      fModel.value = parts.slice(1).join('|') || '';
+      var label = fPreset.options[fPreset.selectedIndex].textContent;
+      setCfgStatus('已套用「' + label + '」，填好 API Key 后点保存');
     });
     saveBtn.addEventListener('click', saveProviderAndTest);
     document.addEventListener('keydown', function (ev) {

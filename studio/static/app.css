@@ -33,6 +33,8 @@
   --glass-strong: rgba(255, 255, 255, 0.78);
   --glass-line: rgba(255, 255, 255, 0.72);
   --glass-blur: 18px;
+  /* 不透明面板色：弹窗/设置页用它，避免底层内容透上来 */
+  --panel-solid: #fbfaf7;
 
   --text: var(--ink);
   --text-dim: var(--ink-soft);
@@ -99,6 +101,7 @@ html[data-theme="dark"] {
   --glass-soft: rgba(30, 40, 50, 0.38);
   --glass-strong: rgba(26, 35, 44, 0.8);
   --glass-line: rgba(230, 236, 239, 0.12);
+  --panel-solid: #131a21;
 
   --text: var(--ink);
   --text-dim: var(--ink-soft);
@@ -2062,7 +2065,7 @@ html[data-theme="dark"] .modal-overlay {
   width: min(560px, 100%);
   max-height: min(88vh, 880px);
   border-radius: var(--radius-panel);
-  background: var(--glass-strong);
+  background: var(--panel-solid, #fbfaf7);
   box-shadow: var(--shadow-soft);
   overflow: hidden;
   animation: modal-in 0.18s ease both;
@@ -2084,6 +2087,10 @@ html[data-theme="dark"] .modal-overlay {
   gap: 12px;
   padding: 14px 18px;
   border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--panel-solid, #fbfaf7);
 }
 
 .modal-title {
