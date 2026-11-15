@@ -4,6 +4,7 @@ import os
 import sys
 from pathlib import Path
 
+STUDIO_SMOKE = "/tmp/studio-smoke"
 SERVER_DIR = "/opt/hopzz-studio/server"
 sys.path.insert(0, SERVER_DIR)
 
@@ -16,6 +17,10 @@ if env_file.is_file():
             continue
         key, value = line.split("=", 1)
         os.environ.setdefault(key.strip(), value.strip())
+
+os.makedirs(STUDIO_SMOKE, exist_ok=True)
+os.environ["STUDIO_ROOT"] = STUDIO_SMOKE
+os.environ["DB_PATH"] = "/tmp/studio-smoke/db.sqlite"
 
 from fastapi.testclient import TestClient  # noqa: E402
 import app as app_mod  # noqa: E402

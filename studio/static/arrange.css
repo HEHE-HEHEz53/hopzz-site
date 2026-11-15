@@ -1,0 +1,289 @@
+/* 编曲台（歌曲轨）样式 —— 沿用工作室浅色纸感 */
+
+.ag {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 100%;
+  color: inherit;
+}
+
+.ag-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(40, 36, 32, 0.08);
+}
+
+.ag-title { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.ag-title strong { font-size: 16px; letter-spacing: 0.02em; }
+.ag-sub { font-size: 12px; opacity: 0.6; }
+
+.ag-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ag-field { display: flex; align-items: center; gap: 6px; font-size: 12px; opacity: 0.85; }
+.ag-input {
+  width: 62px;
+  padding: 4px 8px;
+  border: 1px solid rgba(40, 36, 32, 0.16);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.75);
+  font: inherit;
+  font-size: 12px;
+  color: inherit;
+}
+.ag-check { display: flex; align-items: center; gap: 5px; font-size: 12px; opacity: 0.85; cursor: pointer; }
+
+.ag-btn {
+  padding: 6px 12px;
+  border: 1px solid rgba(40, 36, 32, 0.16);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.7);
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.ag-btn:hover { background: rgba(255, 255, 255, 0.95); border-color: rgba(40, 36, 32, 0.26); }
+.ag-btn:active { transform: scale(0.97); }
+.ag-btn--primary {
+  background: rgba(178, 122, 74, 0.14);
+  border-color: rgba(178, 122, 74, 0.35);
+  color: #8a5a2b;
+  font-weight: 600;
+}
+.ag-btn--ghost { background: transparent; }
+
+.ag-status { font-size: 11.5px; opacity: 0.55; min-width: 90px; }
+
+.ag-body {
+  display: flex;
+  gap: 14px;
+  flex: 1 1 auto;
+  min-height: 0;
+  align-items: stretch;
+}
+
+/* ---------------- 素材池 ---------------- */
+.ag-pool {
+  flex: 0 0 210px;
+  max-height: 100%;
+  overflow: auto;
+  padding: 8px;
+  border: 1px solid rgba(40, 36, 32, 0.08);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.5);
+}
+.ag-hint { margin: 6px; font-size: 12px; line-height: 1.6; opacity: 0.6; }
+.ag-group-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 10px 4px 6px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  opacity: 0.75;
+}
+.ag-group-name em {
+  font-style: normal;
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(40, 36, 32, 0.07);
+  opacity: 0.8;
+}
+
+.ag-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 2px;
+  padding: 6px 8px;
+  border: 1px solid rgba(40, 36, 32, 0.1);
+  border-left-width: 3px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.8);
+  font-size: 12px;
+  cursor: grab;
+  transition: all 0.14s ease;
+}
+.ag-chip:hover { background: #fff; transform: translateX(2px); }
+.ag-chip.is-dragging { opacity: 0.45; }
+.ag-chip-icon { opacity: 0.7; }
+.ag-chip-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ag-chip-dur { font-size: 10.5px; opacity: 0.5; font-variant-numeric: tabular-nums; }
+
+/* ---------------- 歌曲轨 ---------------- */
+.ag-lane {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+  border: 1px solid rgba(40, 36, 32, 0.08);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.42);
+  overflow: hidden;
+}
+
+.ag-scroll {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  padding: 10px 12px 18px;
+}
+
+.ag-canvas {
+  position: relative;
+  min-width: 100%;
+}
+
+.ag-ruler {
+  position: relative;
+  height: 20px;
+  border-bottom: 1px dashed rgba(40, 36, 32, 0.12);
+  margin-bottom: 8px;
+}
+.ag-tick {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  font-size: 10px;
+  color: rgba(40, 36, 32, 0.45);
+  font-variant-numeric: tabular-nums;
+}
+.ag-tick::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 1px;
+  height: 6px;
+  background: rgba(40, 36, 32, 0.22);
+}
+.ag-tick span { position: absolute; left: 2px; top: 0; white-space: nowrap; }
+
+.ag-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 48px;
+  border-radius: 8px;
+  background:
+    repeating-linear-gradient(90deg, rgba(40, 36, 32, 0.045) 0 1px, transparent 1px 100%),
+    rgba(255, 255, 255, 0.5);
+  background-size: 42px 100%;
+  border: 1px solid rgba(40, 36, 32, 0.07);
+}
+
+.ag-track-hint {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 12px;
+  opacity: 0.4;
+}
+
+.ag-item {
+  position: absolute;
+  height: 32px;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 6px;
+  border: 1px solid rgba(40, 36, 32, 0.14);
+  background: rgba(255, 255, 255, 0.92);
+  font-size: 11.5px;
+  cursor: grab;
+  overflow: hidden;
+  user-select: none;
+  transition: box-shadow 0.14s ease;
+}
+.ag-item:hover { box-shadow: 0 4px 14px -6px rgba(40, 30, 20, 0.4); }
+.ag-item.is-selected {
+  outline: 2px solid rgba(178, 122, 74, 0.55);
+  outline-offset: 1px;
+}
+.ag-item.is-dragging { opacity: 0.4; }
+.ag-item-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ag-item-handle {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  cursor: ew-resize;
+  background: linear-gradient(90deg, transparent, rgba(40, 36, 32, 0.12));
+  border-radius: 0 6px 6px 0;
+}
+
+.ag-ghost {
+  position: absolute;
+  top: 16px;
+  bottom: 16px;
+  width: 2px;
+  background: rgba(178, 122, 74, 0.75);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.ag-playhead {
+  position: absolute;
+  top: 20px;
+  bottom: 0;
+  width: 1.5px;
+  background: #c0562c;
+  box-shadow: 0 0 6px rgba(192, 86, 44, 0.5);
+  pointer-events: none;
+  z-index: 4;
+}
+
+.ag-empty { padding: 40px; text-align: center; opacity: 0.6; }
+
+/* 片段配色（和时间线保持一致） */
+.ag-kind--midi { border-left-color: #4b8ce0; }
+.ag-kind--section { border-left-color: #2f9e9a; }
+.ag-kind--shot { border-left-color: #7d6b9e; }
+.ag-kind--audio { border-left-color: #3f8a63; }
+.ag-kind--delivery { border-left-color: #c07a2b; background: rgba(255, 244, 232, 0.95); }
+.ag-kind--event { border-left-color: #5b6f9e; }
+.ag-chip.ag-kind--midi { background: rgba(75, 140, 224, 0.08); }
+.ag-chip.ag-kind--section { background: rgba(47, 158, 154, 0.08); }
+.ag-chip.ag-kind--audio { background: rgba(63, 138, 99, 0.08); }
+.ag-chip.ag-kind--delivery { background: rgba(192, 122, 43, 0.1); }
+.ag-item.ag-kind--midi { background: rgba(75, 140, 224, 0.16); }
+.ag-item.ag-kind--section { background: rgba(47, 158, 154, 0.16); }
+.ag-item.ag-kind--audio { background: rgba(63, 138, 99, 0.16); }
+
+@media (max-width: 900px) {
+  .ag-body { flex-direction: column; }
+  .ag-pool { flex: 0 0 auto; max-height: 190px; }
+  .ag-title .ag-sub { display: none; }
+}
+/* 多条歌曲轨 */
+.ag-canvas { position: relative; }
+.ag-track + .ag-track { margin-top: 0; }
+.ag-ghost { z-index: 3; }

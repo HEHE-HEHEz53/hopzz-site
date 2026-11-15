@@ -6,6 +6,7 @@
 
   var TABS = [
     { key: 'console', label: '控制台', needProject: true },
+    { key: 'arrange', label: '编曲', needProject: true },
     { key: 'repo', label: '仓库', needProject: true },
     { key: 'publish', label: '发布', needProject: false },
     { key: 'merge', label: '合并', needProject: false },
@@ -123,10 +124,16 @@
     if (window.StudioConsole && window.StudioConsole.destroy) {
       try { window.StudioConsole.destroy(); } catch (err) { /* ignore */ }
     }
+    if (window.StudioArrange && window.StudioArrange.destroy) {
+      try { window.StudioArrange.destroy(); } catch (err) { /* ignore */ }
+    }
   }
 
   function render() {
     if (!body) return;
+    if (window.StudioArrange && window.StudioArrange.destroy) {
+      try { window.StudioArrange.destroy(); } catch (err) { /* ignore */ }
+    }
     body.textContent = '';
     var project = currentProject();
     var tab = TABS.filter(function (item) { return item.key === currentTab; })[0] || TABS[0];
@@ -148,6 +155,9 @@
     if (currentTab === 'console') {
       if (!window.StudioConsole) { body.appendChild(emptyHint('控制台脚本还没加载。')); return; }
       window.StudioConsole.render(body, ctx);
+    } else if (currentTab === 'arrange') {
+      if (!window.StudioArrange) { body.appendChild(emptyHint('编曲脚本还没加载。')); return; }
+      window.StudioArrange.render(body, ctx);
     } else if (currentTab === 'repo') {
       if (!window.StudioPanels || !window.StudioPanels.renderRepo) { body.appendChild(emptyHint('仓库脚本还没加载。')); return; }
       window.StudioPanels.renderRepo(body, ctx);
