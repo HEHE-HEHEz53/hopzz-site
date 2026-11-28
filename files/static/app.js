@@ -24,6 +24,7 @@
   var quickEntry = document.getElementById('quickEntry');
   var filesEntry = document.getElementById('filesEntry');
   var homeLogout = document.getElementById('homeLogout');
+var homeShortcuts = document.getElementById('homeShortcuts');
 
   var quickView = document.getElementById('quickView');
   var quickBack = document.getElementById('quickBack');
@@ -358,6 +359,56 @@
   function enterHome() {
     closeAllModals();
     setView('home');
+    renderHomeShortcuts();
+  }
+
+  /** 首页的文件夹快捷入口（只显示根目录的文件夹，data 目录隐藏） */
+  async function renderHomeShortcuts() {
+    if (!homeShortcuts) return;
+    homeShortcuts.hidden = true;
+    homeShortcuts.textContent = '';
+    try {
+      var result = await apiJson('/api/list?path=%2F');
+      var data = expectOk(result, '');
+      var dirs = normalizeEntries(data.entries).filter(function (entry) {
+        return entry.type === 'dir' && entry.name !== 'data';
+      });
+      if (!dirs.length) return;
+
+      var title = document.createElement('p');
+      title.className = 'home-shortcuts-title';
+      title.textContent = '文件夹';
+      homeShortcuts.appendChild(title);
+
+      var grid = document.createElement('div');
+      grid.className = 'home-shortcut-grid';
+      dirs.forEach(function (entry) {
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'home-shortcut';
+        button.title = entry.name;
+
+        var icon = document.createElement('span');
+        icon.className = 'home-shortcut-icon';
+        icon.setAttribute('aria-hidden', 'true');
+
+        var name = document.createElement('span');
+        name.className = 'home-shortcut-name';
+        name.textContent = entry.name;
+
+        button.appendChild(icon);
+        button.appendChild(name);
+        button.addEventListener('click', function () {
+          enterFiles('/' + entry.name);
+        });
+        grid.appendChild(button);
+      });
+
+      homeShortcuts.appendChild(grid);
+      homeShortcuts.hidden = false;
+    } catch (err) {
+      /* 快捷入口失败不影响首页 */
+    }
   }
 
   function enterQuick() {
@@ -847,6 +898,19 @@
     var icon = document.createElement('span');
     icon.className = 'entry-icon ' + (entry.type === 'dir' ? 'is-dir' : 'is-file');
     icon.setAttribute('aria-hidden', 'true');
+    if (entry.type !== 'dir') {
+      var extMatch = /\.([a-z0-9]{1,6})$/i.exec(String(entry.name || ''));
+      var ext = extMatch ? extMatch[1].toLowerCase() : '';
+      var kindMap = {
+        png: 'img', jpg: 'img', jpeg: 'img', gif: 'img', webp: 'img', svg: 'img', avif: 'img', bmp: 'img',
+        mp3: 'audio', wav: 'audio', flac: 'audio', m4a: 'audio', ogg: 'audio', opus: 'audio', aac: 'audio',
+        mp4: 'video', mov: 'video', mkv: 'video', webm: 'video', avi: 'video',
+        pdf: 'doc', doc: 'doc', docx: 'doc', xls: 'doc', xlsx: 'doc', ppt: 'doc', pptx: 'doc',
+        txt: 'doc', md: 'doc', csv: 'doc',
+        zip: 'zip', rar: 'zip', '7z': 'zip', tar: 'zip', gz: 'zip'
+      };
+      if (kindMap[ext]) icon.classList.add('ext-' + kindMap[ext]);
+    }
     row.appendChild(icon);
 
     var info = document.createElement('div');
