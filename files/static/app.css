@@ -25,6 +25,7 @@
 
   --neu-raised: 8px 8px 16px var(--neu-shadow), -8px -8px 16px var(--neu-highlight);
   --neu-raised-sm: 4px 4px 8px var(--neu-shadow), -4px -4px 8px var(--neu-highlight);
+  --neu-raised-xs: 2px 2px 5px var(--neu-shadow), -2px -2px 5px var(--neu-highlight);
   --neu-raised-hover: 4px 4px 8px var(--neu-shadow), -4px -4px 8px var(--neu-highlight);
   --neu-recessed: inset 8px 8px 16px var(--neu-shadow), inset -8px -8px 16px var(--neu-highlight);
   --neu-recessed-sm: inset 4px 4px 8px var(--neu-shadow), inset -4px -4px 8px var(--neu-highlight);
@@ -127,10 +128,7 @@ button:focus-visible {
   box-shadow: var(--neu-raised);
 }
 .primary-btn:hover { box-shadow: var(--neu-raised-hover); }
-.primary-btn:active {
-  box-shadow: var(--neu-recessed-sm);
-  transform: translateY(0);
-}
+.primary-btn:active { box-shadow: var(--neu-recessed-sm); }
 .primary-btn:disabled { color: var(--neu-text-faint); cursor: default; box-shadow: var(--neu-raised-sm); }
 .primary-btn.small { padding: 9px 16px; font-size: 13px; }
 
@@ -153,7 +151,7 @@ button:focus-visible {
   cursor: pointer;
   box-shadow: var(--neu-raised-sm);
 }
-.ghost-btn:hover { box-shadow: var(--neu-raised); color: var(--neu-text); }
+.ghost-btn:hover { box-shadow: var(--neu-raised-xs); color: var(--neu-text); }
 .ghost-btn:active { box-shadow: var(--neu-recessed-sm); }
 .ghost-btn.small { padding: 8px 13px; font-size: 12.5px; }
 
@@ -171,7 +169,7 @@ button:focus-visible {
   cursor: pointer;
   box-shadow: var(--neu-raised-sm);
 }
-.danger-btn:hover { box-shadow: var(--neu-raised); }
+.danger-btn:hover { box-shadow: var(--neu-raised-xs); }
 .danger-btn:active { box-shadow: var(--neu-recessed-sm); }
 
 .icon-btn {
@@ -188,7 +186,7 @@ button:focus-visible {
   cursor: pointer;
   box-shadow: var(--neu-raised-sm);
 }
-.icon-btn:hover { box-shadow: var(--neu-raised); color: var(--neu-text); }
+.icon-btn:hover { box-shadow: var(--neu-raised-xs); color: var(--neu-text); }
 .icon-btn:active { box-shadow: var(--neu-recessed-sm); }
 
 .form-error {
@@ -328,14 +326,8 @@ button:focus-visible {
   cursor: pointer;
   box-shadow: var(--neu-raised);
 }
-.choice-card:hover {
-  box-shadow: var(--neu-raised-hover);
-  transform: translateY(-2px);
-}
-.choice-card:active {
-  box-shadow: var(--neu-recessed);
-  transform: translateY(0);
-}
+.choice-card:hover { box-shadow: var(--neu-raised-hover); }
+.choice-card:active { box-shadow: var(--neu-recessed); }
 
 .choice-icon {
   position: relative;
@@ -403,8 +395,8 @@ button:focus-visible {
   cursor: pointer;
   box-shadow: var(--neu-raised-sm);
 }
-.home-shortcut:hover { box-shadow: var(--neu-raised); transform: translateY(-1px); }
-.home-shortcut:active { box-shadow: var(--neu-recessed-sm); transform: translateY(0); }
+.home-shortcut:hover { box-shadow: var(--neu-raised-xs); }
+.home-shortcut:active { box-shadow: var(--neu-recessed-sm); }
 
 .home-shortcut-icon {
   flex: 0 0 auto;
@@ -679,10 +671,8 @@ button:focus-visible {
   transition: box-shadow 0.2s ease, transform 0.2s var(--ease);
 }
 .entry-row:hover,
-.entry-row:focus-visible {
-  box-shadow: var(--neu-raised);
-  transform: translateY(-1px);
-}
+.entry-row:focus-visible { box-shadow: var(--neu-raised-xs); }
+.entry-row:active { box-shadow: var(--neu-recessed-sm); }
 .entry-row.is-share { box-shadow: var(--neu-recessed-sm); }
 .entry-row.is-hidden .entry-name { color: var(--neu-text-faint); }
 
