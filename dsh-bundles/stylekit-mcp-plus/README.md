@@ -55,3 +55,12 @@ npm pack
 ## 与原 `@local/stylekit-mcp` 的关系
 
 替换关系：`serverName` 仍然是 `stylekit`，工具名前缀不变（`mcp__stylekit__*`），旧工具照常可用。
+## 安装地址
+
+DSH → 插件 → 添加插件，粘贴：
+
+```
+https://git.hopzz.top/dl/local-stylekit-mcp-plus-1.2.0.tgz
+```
+
+（git 仓库地址不是插件包，DSH 会提示 "a URL must point at a git repository or a tarball"。）

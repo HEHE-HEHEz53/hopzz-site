@@ -59,3 +59,22 @@ node art/studio-probe/probe-stylekit-tools.js dsh-bundles/stylekit-mcp-plus/serv
 - `GET /api/styles/<slug>` → 风格详情（tokens / recipes / aiRules / 无障碍）
 - `GET /r/<slug>.json` → shadcn 主题变量（CSS 生成用）
 - 环境变量 `STYLEKIT_BASE` 可指向自建镜像
+## 插件安装地址（DSH → 插件 → 添加插件）
+
+DSH 只接受 npm 包名 / GitHub 仓库 / tarball 地址，**直接填 git 仓库地址会被拒绝**。用下面这个 tarball：
+
+```
+https://git.hopzz.top/dl/local-stylekit-mcp-plus-1.2.0.tgz
+```
+
+备用镜像：
+
+```
+https://hopzz.top/dl/plugins/local-stylekit-mcp-plus-1.2.0.tgz
+```
+
+插件索引（后面做市场用）：
+
+```
+https://git.hopzz.top/dl/index.json
+```

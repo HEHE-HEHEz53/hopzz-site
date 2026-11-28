@@ -63,6 +63,8 @@
     rate: 1,
     lastVolume: 85,
     audioUrl: '',
+    objectUrl: '',
+    cacheStarted: false,
     refreshLock: false
   };
 
@@ -137,7 +139,7 @@
         renderLyrics();
         applyPrefs();
         bindEvents();
-        attachAudio(state.track.audioUrl);
+        prepareAudio();
       })
       .catch(function (err) {
         showFatal(err.message || '载入失败');
@@ -327,12 +329,138 @@
 
   // ---------------------------------------------------------------- 音频
 
-  function attachAudio(url) {
+  // ---------------------------------------------------------------- 音频缓存
+  // 首次加载把整段音频存进 Cache Storage，之后播放直接读本地，不再走网络。
+  var AUDIO_CACHE = 'hopzz-music-audio-v1';
+  var CACHE_INDEX_KEY = 'hopzz.music.cacheIndex';
+  var CACHE_MAX_TRACKS = 3;
+
+  function cacheKeyUrl() {
+    return location.origin + '/__music-cache/' + TRACK_ID;
+  }
+
+  function readCacheIndex() {
+    try {
+      var raw = localStorage.getItem(CACHE_INDEX_KEY);
+      var list = raw ? JSON.parse(raw) : [];
+      return Array.isArray(list) ? list : [];
+    } catch (err) {
+      return [];
+    }
+  }
+
+  function writeCacheIndex(list) {
+    try {
+      localStorage.setItem(CACHE_INDEX_KEY, JSON.stringify(list.slice(0, CACHE_MAX_TRACKS)));
+    } catch (err) {
+      /* 隐私模式下写不了就跳过 */
+    }
+  }
+
+  function rememberCached(trackId) {
+    var list = readCacheIndex().filter(function (id) { return id !== trackId; });
+    list.unshift(trackId);
+    var keep = list.slice(0, CACHE_MAX_TRACKS);
+    writeCacheIndex(keep);
+    return keep;
+  }
+
+  function pruneCache(keep) {
+    if (!('caches' in window)) return;
+    caches.open(AUDIO_CACHE).then(function (cache) {
+      return cache.keys().then(function (keys) {
+        keys.forEach(function (request) {
+          var matched = /\/__music-cache\/([^/]+)$/.exec(request.url);
+          var id = matched ? matched[1] : '';
+          if (id && keep.indexOf(id) < 0) cache.delete(request);
+        });
+      });
+    }).catch(function () { /* 忽略 */ });
+  }
+
+  function cacheHitUrl() {
+    // 命中缓存就返回 blob URL；没有缓存/不支持就返回空串（走流式）
+    if (!('caches' in window)) return Promise.resolve('');
+    return caches.open(AUDIO_CACHE).then(function (cache) {
+      return cache.match(new Request(cacheKeyUrl()));
+    }).then(function (hit) {
+      if (!hit) return '';
+      return hit.blob().then(function (blob) {
+        if (state.objectUrl) {
+          try { URL.revokeObjectURL(state.objectUrl); } catch (err) { /* ignore */ }
+        }
+        state.objectUrl = URL.createObjectURL(blob);
+        return state.objectUrl;
+      });
+    }).catch(function () { return ''; });
+  }
+
+  function setCacheBadge(cached) {
+    var badge = document.getElementById('cacheBadge');
+    if (!badge) {
+      badge = document.createElement('span');
+      badge.id = 'cacheBadge';
+      badge.className = 'cache-badge';
+      var host = el.artist && el.artist.parentNode ? el.artist.parentNode : null;
+      if (host) host.appendChild(badge);
+    }
+    if (!badge) return;
+    badge.textContent = cached ? '已缓存' : '缓存中…';
+    badge.title = cached ? '整段音频已存在浏览器里，下次秒开、不占网络' : '正在后台缓存，不影响播放';
+    badge.hidden = false;
+  }
+
+  /** 后台把整段音频存进 Cache Storage；不影响正在进行的流式播放。 */
+  function cacheInBackground(signedUrl) {
+    if (!('caches' in window) || state.cacheStarted) return;
+    state.cacheStarted = true;
+    setTimeout(function () {
+      fetch(signedUrl, { credentials: 'same-origin', cache: 'no-store' })
+        .then(function (res) {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return caches.open(AUDIO_CACHE).then(function (cache) {
+            return cache.put(new Request(cacheKeyUrl()), res.clone());
+          });
+        })
+        .then(function () {
+          pruneCache(rememberCached(TRACK_ID));
+          setCacheBadge(true);
+        })
+        .catch(function () {
+          setCacheBadge(false);
+        });
+    }, 6000);
+  }
+
+  function prepareAudio() {
+    app.classList.add('is-loading');
+    fetchAudioUrl()
+      .then(function (url) {
+        return cacheHitUrl().then(function (cachedSrc) {
+          if (cachedSrc) {
+            attachAudio(cachedSrc, true);
+            return;
+          }
+          // 没缓存：立刻流式播放，播稳后再后台缓存
+          attachAudio(url, false);
+          setCacheBadge(false);
+          cacheInBackground(url);
+        });
+      })
+      .catch(function (err) {
+        app.classList.remove('is-loading');
+        showFatal(err && err.message ? err.message : '音频加载失败');
+      });
+  }
+  function attachAudio(url, cached) {
     var audio = el.audio;
     state.audioUrl = url;
     audio.src = url;
     audio.playbackRate = state.rate;
+    audio.preload = 'auto';
     app.classList.remove('is-loading');
+    if (cached) setCacheBadge(true);
+    else { var badge = document.getElementById('cacheBadge'); if (badge) badge.hidden = true; }
 
     audio.addEventListener('loadedmetadata', function () {
       if (isFinite(audio.duration) && audio.duration > 0) {
