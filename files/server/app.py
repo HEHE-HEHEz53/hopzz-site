@@ -24,6 +24,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
 
+import filesystem as fs
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -290,7 +291,8 @@ def rel_of(path: Path) -> str:
 
 
 def unique_path(dest: Path) -> Path:
-    """同名文件自动加 (1)(2)"""
+    """同名文件自动加 (1)(2)（实现放在 filesystem 模块）"""
+    return fs.unique_path(dest)
     if not dest.exists():
         return dest
     stem, suffix = dest.stem, dest.suffix
@@ -422,34 +424,14 @@ async def change_password(request: Request) -> Any:
 
 # ---------------------------------------------------------------- 浏览与操作
 @app.get("/api/list")
-def api_list(request: Request, path: str = "/") -> Any:
+def api_list(request: Request, path: str = "/", show_hidden: bool = False) -> Any:
     require_auth(request)
     target = abs_path(path)
     if not target.is_dir():
         raise HTTPException(status_code=400, detail="不是文件夹")
 
-    entries: list[dict[str, Any]] = []
-    with os.scandir(target) as it:
-        for entry in it:
-            if entry.name.startswith("."):
-                continue
-            try:
-                stat = entry.stat()
-            except OSError:
-                continue
-            if entry.is_dir():
-                entries.append({"name": entry.name, "type": "dir"})
-            else:
-                entries.append(
-                    {
-                        "name": entry.name,
-                        "type": "file",
-                        "size": stat.st_size,
-                        "mtime": int(stat.st_mtime),
-                    }
-                )
-
-    entries.sort(key=lambda e: (0 if e["type"] == "dir" else 1, e["name"].lower()))
+    # 目录列举统一交给 filesystem 模块：带类型/扩展名/隐藏标记
+    entries, hidden_count = fs.list_entries(target, show_hidden=show_hidden)
 
     rel = norm_rel(path)
     if target == ROOT:
@@ -463,7 +445,13 @@ def api_list(request: Request, path: str = "/") -> Any:
             if token:
                 entry["share_token"] = token
 
-    return {"ok": True, "path": rel, "entries": entries}
+    return {
+        "ok": True,
+        "path": rel,
+        "entries": entries,
+        "hiddenCount": hidden_count,
+        "showHidden": show_hidden,
+    }
 
 
 @app.get("/api/folders")
@@ -587,9 +575,7 @@ def api_preview(request: Request, path: str) -> Any:
 async def _save_uploads(files: list[UploadFile], target_dir: Path) -> list[dict[str, Any]]:
     saved: list[dict[str, Any]] = []
     for upload in files:
-        raw_name = Path(upload.filename or "unnamed").name
-        if not raw_name or raw_name in (".", ".."):
-            continue
+        raw_name = fs.sanitize_name(upload.filename or "unnamed")
         dest = unique_path(target_dir / raw_name)
         size = 0
         tmp = dest.with_name(dest.name + ".part")

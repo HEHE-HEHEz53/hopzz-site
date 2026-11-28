@@ -50,6 +50,7 @@ var homeShortcuts = document.getElementById('homeShortcuts');
   var uploadStatus = document.getElementById('uploadStatus');
   var uploadStatusText = document.getElementById('uploadStatusText');
   var uploadStatusBar = document.getElementById('uploadStatusBar');
+var hiddenToggle = document.getElementById('hiddenToggle');
 
   var mkdirModal = document.getElementById('mkdirModal');
   var mkdirForm = document.getElementById('mkdirForm');
@@ -810,10 +811,13 @@ var homeShortcuts = document.getElementById('homeShortcuts');
     emptyDir.hidden = true;
 
     try {
-      var result = await apiJson('/api/list?path=' + encodeURIComponent(path));
+      var listUrl = '/api/list?path=' + encodeURIComponent(path);
+      if (state.showHidden) listUrl += '&show_hidden=1';
+      var result = await apiJson(listUrl);
       var data = expectOk(result, '读取目录失败');
       state.path = normalizePath(data.path || path);
       state.entries = normalizeEntries(data.entries);
+      state.hiddenCount = Number(data.hiddenCount || 0);
     } catch (err) {
       state.loading = false;
       filesLoading.hidden = true;
@@ -838,6 +842,15 @@ var homeShortcuts = document.getElementById('homeShortcuts');
     var text = '共 ' + state.entries.length + ' 项';
     if (files > 0) text += ' · 文件 ' + files + ' 个';
     totalLine.textContent = text;
+
+    if (!state.showHidden && state.hiddenCount > 0) {
+      var hint = document.createElement('span');
+      hint.className = 'hidden-hint';
+      hint.textContent = ' · 还有 ' + state.hiddenCount + ' 个隐藏文件';
+      hint.title = '点这里显示隐藏文件';
+      hint.addEventListener('click', function () { setShowHidden(true); });
+      totalLine.appendChild(hint);
+    }
   }
 
   function renderBreadcrumb() {
@@ -891,6 +904,7 @@ var homeShortcuts = document.getElementById('homeShortcuts');
   function buildEntryRow(entry) {
     var row = document.createElement('div');
     row.className = 'entry-row';
+    if (entry.hidden) row.classList.add('is-hidden');
     if (entry.special === 'share') row.classList.add('is-share');
     row.setAttribute('role', 'button');
     row.tabIndex = 0;
@@ -921,6 +935,14 @@ var homeShortcuts = document.getElementById('homeShortcuts');
     name.textContent = entry.name;
     name.setAttribute('title', entry.name);
     info.appendChild(name);
+
+    if (entry.hidden) {
+      var hiddenBadge = document.createElement('span');
+      hiddenBadge.className = 'entry-badge is-hidden-badge';
+      hiddenBadge.textContent = '隐藏';
+      hiddenBadge.title = '以 . 开头的隐藏文件';
+      info.appendChild(hiddenBadge);
+    }
 
     if (entry.shareToken) {
       var badge = document.createElement('span');
@@ -1981,9 +2003,33 @@ var homeShortcuts = document.getElementById('homeShortcuts');
   }
 
   /* ================= 启动 ================= */
+  function setShowHidden(on) {
+    state.showHidden = !!on;
+    try { localStorage.setItem('files.showHidden', on ? '1' : '0'); } catch (err) { /* ignore */ }
+    if (hiddenToggle) {
+      hiddenToggle.classList.toggle('is-on', state.showHidden);
+      hiddenToggle.setAttribute('aria-pressed', state.showHidden ? 'true' : 'false');
+    }
+    if (state.view === 'files') loadDirectory(state.path);
+  }
+
   async function boot() {
     setupViewport();
     bindEvents();
+
+    // 隐藏文件开关：恢复上次选择并绑定点击
+    try {
+      state.showHidden = localStorage.getItem('files.showHidden') === '1';
+    } catch (err) {
+      state.showHidden = false;
+    }
+    if (hiddenToggle) {
+      hiddenToggle.classList.toggle('is-on', state.showHidden);
+      hiddenToggle.setAttribute('aria-pressed', state.showHidden ? 'true' : 'false');
+      hiddenToggle.addEventListener('click', function () {
+        setShowHidden(!state.showHidden);
+      });
+    }
 
     try {
       var res = await fetch('/api/me', {

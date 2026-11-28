@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-  <meta name="theme-color" content="#f7f6f3" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#14181c" media="(prefers-color-scheme: dark)">
-  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#e0e5ec">
+  
+  <meta name="color-scheme" content="light">
   <title>鲸鱼娘网盘</title>
   <link rel="icon" href="icon.png" type="image/png">
   <link rel="apple-touch-icon" href="icon.png">
-  <link rel="stylesheet" href="app.css?v=4">
+  <link rel="stylesheet" href="app.css?v=6">
 </head>
 <body>
   <noscript><p class="noscript">请开启 JavaScript 后使用。</p></noscript>
@@ -87,6 +87,10 @@
           <button class="ghost-btn small" id="uploadBtn" type="button">上传文件</button>
           <button class="ghost-btn small" id="mkdirBtn" type="button">新建文件夹</button>
           <button class="ghost-btn small" id="sharesBtn" type="button">共享管理</button>
+          <button class="toggle-btn" id="hiddenToggle" type="button" aria-pressed="false" title="显示以 . 开头的隐藏文件">
+            <span class="toggle-knob" aria-hidden="true"></span>
+            <span class="toggle-label">隐藏文件</span>
+          </button>
           <button class="icon-btn" id="settingsBtn" type="button" aria-label="设置" title="设置">⚙</button>
         </div>
       </div>
@@ -271,6 +275,6 @@
 
   <div class="toast-host" id="toastHost" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=4"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>
