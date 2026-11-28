@@ -50,3 +50,7 @@ shots/studio-cp*/
 /tmp/studio-smoke
 shots/files-cp*/
 files/.newpw
+
+# StyleKit MCP 本地依赖
+tools/*/node_modules/
+tools/*/package-lock.json
