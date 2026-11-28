@@ -1,0 +1,11 @@
+{
+  "name": "@local/stylekit-mcp-plus",
+  "version": "1.2.0",
+  "private": true,
+  "type": "module",
+  "description": "StyleKit MCP+：风格目录 / tokens / lint，外加 CSS 生成落盘、风格对比与自检（零依赖，自带实现）",
+  "icon": "./icon.svg",
+  "files": ["server.mjs", "cordis.patch.yml", "docs", "icon.svg", "README.md", "CHANGELOG.md"],
+  "exports": { "./icon": "./icon.svg" },
+  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } }
+}

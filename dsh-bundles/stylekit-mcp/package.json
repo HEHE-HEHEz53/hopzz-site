@@ -1,9 +1,0 @@
-{
-  "name": "@local/stylekit-mcp",
-  "version": "1.0.0",
-  "private": true,
-  "type": "module",
-  "files": ["cordis.patch.yml", "icon.svg", "docs"],
-  "exports": { "./icon": "./icon.svg" },
-  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } }
-}

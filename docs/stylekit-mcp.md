@@ -1,57 +1,61 @@
-# StyleKit 接入说明
+# StyleKit 接入（@local/stylekit-mcp-plus 1.2.0）
 
-把 [StyleKit](https://www.stylekit.top/zh/developers) 的设计风格目录接进 DSH，让我可以直接查风格、取 tokens、校验代码是否符合某个风格。
+把 [StyleKit](https://www.stylekit.top) 的设计风格目录接进 DSH。
 
-## 装了什么
+## 现状
 
-| 组件 | 位置 | 说明 |
-|---|---|---|
-| `stylekit-mcp@0.6.0` | `tools/stylekit-mcp/node_modules/` | 本地安装（不走运行时 npx） |
-| DSH MCP bundle | `dsh-bundles/stylekit-mcp/` | stdio 传输，serverName = `stylekit` |
-| 已装 profile | `desktop` | `@local/stylekit-mcp` v1.0.0，已启用 |
+| 项 | 内容 |
+| --- | --- |
+| 插件 | `@local/stylekit-mcp-plus` v1.2.0（自带实现、零依赖） |
+| 位置 | `dsh-bundles/stylekit-mcp-plus/` |
+| 安装包 | `dsh-bundles/stylekit-mcp-plus/local-stylekit-mcp-plus-1.2.0.tgz`（10KB） |
+| MCP serverName | `stylekit`（工具前缀 `mcp__stylekit__`） |
 
-## 工具
+## 9 个工具
 
-| 工具 | 用途 |
-|---|---|
-| `mcp__stylekit__stylekit_search_styles` | 按关键词 / 分类搜风格 |
-| `mcp__stylekit__stylekit_get_style` | 取风格资料，可带 `tokens` / `recipe` / `brief` |
-| `mcp__stylekit__stylekit_list_assets` | 浏览公开素材（动画、模板、配色…） |
-| `mcp__stylekit__stylekit_get_asset` | 取单个素材 |
-| `mcp__stylekit__stylekit_lint_code` | 校验代码是否符合风格规则 |
+| 工具 | 作用 |
+| --- | --- |
+| `stylekit_search_styles` | 按关键词/类别搜风格（151 个） |
+| `stylekit_get_style` | 取风格 + `tokens` / `recipe` / `brief` |
+| `stylekit_list_assets` | 列风格资产 |
+| `stylekit_get_asset` | 取单个风格 |
+| `stylekit_lint_code` | 检查代码是否违反 `tokens.forbidden` / 缺少必需类 |
+| `stylekit_css` | 生成 CSS 变量（亮/暗两套） |
+| `stylekit_save_css` | 生成并写入工作区文件 |
+| `stylekit_compare` | 2~4 个风格横向对比 |
+| `stylekit_status` | 自检：站点连通 / 目录条数 / 缓存 / 工具清单 |
 
-另有 MCP 资源接口（`list_mcp_resources` / `read_mcp_resource`），当前服务返回空列表。
+## 相比 1.0（官方包外壳）的改动
 
-## 为什么本地装
+- 去掉上游 `stylekit-mcp@0.6.0`（原本要 5.5MB dist + 20MB node_modules），改为直接用 HTTP 接口
+- 冷启动 < 50ms，5 分钟缓存，15 秒超时
+- 新增 4 个工具（CSS 生成/落盘、风格对比、自检）
+- lint 改为自实现，规则直接来自风格 JSON 的 `tokens.forbidden` / `tokens.required`
 
-这台机器直连 `registry.npmjs.org` 超时，`registry.npmmirror.com` 正常。所以：
-
-```powershell
-npm install --registry=https://registry.npmmirror.com stylekit-mcp@0.6.0
-```
-
-MCP bundle 直接指向 `dist/index.js` 的绝对路径，启动时不联网、不重新拉包。
-
-## 验证方式
-
-```powershell
-cd D:\DSH\work\tools\stylekit-mcp
-node probe-mcp.js node_modules\stylekit-mcp\dist\index.js
-```
-
-期望：`initialize` 返回 `stylekit-mcp-server 0.6.0`，`tools/list` 返回 5 个工具。
-
-## 用法
-
-- 「用玻璃拟态做一个登录页」→ 我先跑 `stylekit_get_style({slug:"glassmorphism", include:["tokens"]})`
-- 「这段代码符合新拟物吗」→ `stylekit_lint_code({slug:"neumorphism", code})`
-- 想看有哪些风格 → `stylekit_search_styles({query:"..."})`
-
-## 卸载
+## 安装 / 升级
 
 ```powershell
 # 在 DSH 里
-plugin_manager: set_bundle { target: "@local/stylekit-mcp", enabled: false }
-# 或从 profile 移除
-plugin_manager: remove_bundle { target: "@local/stylekit-mcp" }
+plugin_manager: install_bundle { target: "D:\DSH\work\dsh-bundles\stylekit-mcp-plus" }
 ```
+
+或者用打好的包：
+
+```powershell
+plugin_manager: install_bundle { target: "D:\DSH\work\dsh-bundles\stylekit-mcp-plus\local-stylekit-mcp-plus-1.2.0.tgz" }
+```
+
+## 验证
+
+```powershell
+node art/studio-probe/probe-stylekit-tools.js dsh-bundles/stylekit-mcp-plus/server.mjs
+```
+
+期望：`tools/list → 9 个`，CSS / lint / compare / status 都有真实返回。
+
+## 数据源
+
+- `GET /api/styles` → 风格目录（151 个）
+- `GET /api/styles/<slug>` → 风格详情（tokens / recipes / aiRules / 无障碍）
+- `GET /r/<slug>.json` → shadcn 主题变量（CSS 生成用）
+- 环境变量 `STYLEKIT_BASE` 可指向自建镜像

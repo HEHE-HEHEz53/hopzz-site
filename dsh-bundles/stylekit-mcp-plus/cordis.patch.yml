@@ -6,5 +6,5 @@
         transport: stdio
         command: 'D:\IT\nodejs\node.exe'
         args:
-          - 'D:\DSH\work\tools\stylekit-mcp\node_modules\stylekit-mcp\dist\index.js'
+          - 'D:\DSH\work\dsh-bundles\stylekit-mcp-plus\server.mjs'
         failOnStartupError: true
