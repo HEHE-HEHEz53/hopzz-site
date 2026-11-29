@@ -58,6 +58,10 @@ for svc in acct admin gateway chat; do
   systemctl enable "kagae-$svc" >/dev/null 2>&1 || true
   systemctl restart "kagae-$svc"
 done
+for svc in worker-learn worker-ops; do
+  systemctl enable "kagae-$svc" >/dev/null 2>&1 || true
+  systemctl restart "kagae-$svc"
+done
 sleep 2
 
 echo "== 7. 证书 =="

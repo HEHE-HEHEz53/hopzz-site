@@ -52,6 +52,20 @@ def render(purpose: str, code: str = "", link: str = "") -> tuple[str, str]:
 
 
 def send(to_email: str, purpose: str, code: str = "", link: str = "") -> bool:
+    """入口：异步模式下只入队，由 worker_ops 发送。"""
+    if config.MAIL_ASYNC:
+        try:
+            from worker.worker_ops import enqueue
+
+            enqueue(to_email, purpose, code, link)
+            return True
+        except Exception:
+            return False
+    return deliver(to_email, purpose, code, link)
+
+
+def deliver(to_email: str, purpose: str, code: str = "", link: str = "") -> bool:
+    """真正发送（worker 也调用它）。"""
     text, html = render(purpose, code, link)
     subject = subject_for(purpose)
     if config.MAIL_MODE == "log":

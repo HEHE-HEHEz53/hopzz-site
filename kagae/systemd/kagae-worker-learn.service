@@ -1,0 +1,23 @@
+[Unit]
+Description=Kagae worker_learn (knowledge learning)
+After=network.target kagae-admin.service
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/opt/kagae
+EnvironmentFile=/opt/kagae/.env
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONPATH=/opt/kagae
+ExecStart=/opt/kagae/venv/bin/python -m worker.worker_learn
+Restart=always
+RestartSec=5
+MemoryMax=250M
+MemoryHigh=210M
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
