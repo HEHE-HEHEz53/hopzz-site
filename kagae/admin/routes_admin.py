@@ -157,6 +157,8 @@ SETTING_KEYS = {
     "model_cache_version": int,
     "sensitive_cache_ttl": int,
     "model_cache_ttl": int,
+    "assistant_merge_enabled": bool,
+    "assistant_merge_prompt": str,
 }
 
 

@@ -53,6 +53,13 @@
         '<label style="margin:0">上下文条数 <input id="s-ctx" type="number" style="width:90px" value="' + s.max_context_messages + '"></label>' +
         '<label style="margin:0">外部超时(秒) <input id="s-timeout" type="number" style="width:90px" value="' + s.external_timeout_seconds + '"></label>' +
       '</div>' +
+      '<div class="sec" style="margin-top:20px;padding-top:14px;border-top:1px solid var(--line)">' +
+      '<h3 style="margin-bottom:6px">辅助 AI 协作输出</h3>' +
+      '<p class="dim" style="margin-bottom:8px">开启后，辅助 AI 的理解/整理能力会并入模型的 system prompt，' +
+      'API 与聊天站输出都由两者结合生成。</p>' +
+      '<label style="margin:0"><input type="checkbox" id="s-merge"' + (s.assistant_merge_enabled ? ' checked' : '') + '> 启用协作</label>' +
+      '<textarea id="s-merge-prompt" style="margin-top:10px;min-height:100px">' + esc(s.assistant_merge_prompt || '') + '</textarea>' +
+      '</div>' +
       '<div class="row" style="margin-top:16px"><button class="primary" data-action="save-settings">保存设置</button></div>' +
       '</div>';
   }
@@ -352,6 +359,8 @@
           local_first_enabled: document.getElementById('s-local').checked,
           max_context_messages: Number(document.getElementById('s-ctx').value),
           external_timeout_seconds: Number(document.getElementById('s-timeout').value),
+          assistant_merge_enabled: document.getElementById('s-merge').checked,
+          assistant_merge_prompt: document.getElementById('s-merge-prompt').value,
         }});
         K.toast('设置已保存', true);
       } else if (action === 'bulk-words') {
