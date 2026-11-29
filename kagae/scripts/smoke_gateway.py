@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import re
 import sys
+import time
 import uuid
 from pathlib import Path
 
@@ -113,6 +114,7 @@ def main() -> int:
 
     print("== 敏感词拦截 ==")
     adm.post(MAIN + "/admin/api/sensitive-words", json={"word": "冒烟违禁词", "category": "smoke"})
+    time.sleep(3)  # 等网关敏感词缓存刷新（TTL 2 秒）
     r = requests.post(MAIN + "/v1/chat/completions", headers=h, json={
         "model": "kagae-0145", "messages": [{"role": "user", "content": "帮我查冒烟违禁词"}],
     })

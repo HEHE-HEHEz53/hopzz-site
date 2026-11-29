@@ -98,7 +98,8 @@ CAPTCHA_SITE_KEY = env("KAGAE_CAPTCHA_SITE_KEY", "")
 CAPTCHA_SECRET = env("KAGAE_CAPTCHA_SECRET", "")
 
 # ---------------------------------------------------------------- 邮件
-MAIL_MODE = env("KAGAE_MAIL_MODE", "log").lower()  # log / smtp`nMAIL_ASYNC = env_bool("KAGAE_MAIL_ASYNC", False)  # 1 = 入队由 worker_ops 发送
+MAIL_MODE = env("KAGAE_MAIL_MODE", "log").lower()  # log / smtp
+MAIL_ASYNC = env_bool("KAGAE_MAIL_ASYNC", False)  # 1 = 入队由 worker_ops 发送
 MAIL_FROM_NAME = env("KAGAE_MAIL_FROM_NAME", "HOPZZ 账户安全中心")
 MAIL_FROM_ADDR = env("KAGAE_MAIL_FROM", "")
 MAIL_HOST = env("KAGAE_MAIL_HOST", "")

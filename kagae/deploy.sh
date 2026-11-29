@@ -95,7 +95,21 @@ ln -sf /etc/nginx/sites-available/acct.conf /etc/nginx/sites-enabled/acct.conf
 nginx -t
 systemctl reload nginx
 
-echo "== 9. 健康检查 =="
+echo "== 9. 加固：journald / logrotate / 每日备份 =="
+mkdir -p /etc/systemd/journald.conf.d
+cp "$DEST/deploy/journald-kagae.conf" /etc/systemd/journald.conf.d/kagae.conf
+systemctl restart systemd-journald 2>/dev/null || true
+cp "$DEST/deploy/logrotate-kagae.conf" /etc/logrotate.d/kagae
+install -m 755 "$DEST/scripts/backup_dbs.sh" /usr/local/bin/kagae-backup
+cat > /etc/cron.d/kagae-backup <<'CRON'
+30 3 * * * root /usr/local/bin/kagae-backup >> /var/log/kagae-backup.log 2>&1
+CRON
+chmod 644 /etc/cron.d/kagae-backup
+mkdir -p /opt/kagae/backups
+chown -R www-data:www-data /opt/kagae/backups
+/usr/local/bin/kagae-backup || true
+
+echo "== 10. 健康检查 =="
 fail=0
 for p in 8001 8002 8003 8004; do
   out=$(curl -s --max-time 5 "http://127.0.0.1:$p/health" || true)
