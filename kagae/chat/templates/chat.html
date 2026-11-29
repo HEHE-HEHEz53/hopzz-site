@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kagae · 花芽江</title>
+<link rel="stylesheet" href="static/chat.css">
+<meta name="theme-color" content="#070a0f">
+<meta name="robots" content="noindex">
+</head>
+<body>
+  <div class="app">
+    <aside class="side" id="side">
+      <div class="brand">KAGAE<span>0145</span></div>
+      <button class="new" id="newBtn">+ 新对话</button>
+      <div class="convs" id="convs"></div>
+      <div class="side-foot">
+        <button class="ghost" id="exportBtn">导出</button>
+        <button class="ghost" id="logoutBtn">退出</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="bar">
+        <button class="icon" id="menuBtn" aria-label="会话列表">☰</button>
+        <select id="modelSel" aria-label="模型"></select>
+        <span class="spacer"></span>
+        <button class="icon" id="msgBtn" aria-label="私信">✉<i id="msgDot" hidden></i></button>
+        <span class="who" id="who"></span>
+      </header>
+
+      <div class="notice" id="notice" hidden></div>
+
+      <section class="thread" id="thread">
+        <div class="empty" id="empty">
+          <p class="hello">花芽江。编号 0145。</p>
+          <p class="dim">有事说事。</p>
+        </div>
+      </section>
+
+      <form class="composer" id="composer">
+        <textarea id="input" rows="1" placeholder="说点什么…（Enter 发送，Shift+Enter 换行）" maxlength="4000"></textarea>
+        <button type="submit" id="sendBtn" aria-label="发送">↑</button>
+      </form>
+    </main>
+  </div>
+
+  <div class="drawer" id="drawer" hidden>
+    <div class="drawer-head"><h3>私信</h3><button class="icon" id="closeDrawer">✕</button></div>
+    <div id="msgList" class="msg-list"></div>
+  </div>
+
+  <script src="static/chat.js"></script>
+</body>
+</html>

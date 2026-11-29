@@ -52,3 +52,38 @@ def health():
     if not _ok_token():
         return jsonify({"ok": False}), 403
     return jsonify({"ok": True, "service": "acct"})
+@bp.get("/internal/announcements")
+def announcements():
+    if not _ok_token():
+        return jsonify({"ok": False, "error": "forbidden"}), 403
+    rows = db.fetch_all(
+        hp.conn(),
+        "SELECT id, title, content, level, published_at, created_at FROM announcements"
+        " WHERE published = 1 ORDER BY id DESC LIMIT 20",
+    )
+    return jsonify({"ok": True, "items": [dict(r) for r in rows]})
+
+
+@bp.get("/internal/messages")
+def messages():
+    if not _ok_token():
+        return jsonify({"ok": False, "error": "forbidden"}), 403
+    account_id = request.args.get("account_id", type=int)
+    if not account_id:
+        return jsonify({"ok": False, "error": "missing account_id"}), 400
+    rows = db.fetch_all(
+        hp.conn(),
+        "SELECT id, title, content, read_at, created_at FROM private_messages"
+        " WHERE to_account_id = ? ORDER BY id DESC LIMIT 50",
+        (account_id,),
+    )
+    return jsonify({"ok": True, "items": [dict(r) for r in rows]})
+
+
+@bp.post("/internal/messages/<int:message_id>/read")
+def message_read(message_id: int):
+    if not _ok_token():
+        return jsonify({"ok": False, "error": "forbidden"}), 403
+    db.execute(hp.conn(), "UPDATE private_messages SET read_at = ? WHERE id = ? AND read_at IS NULL",
+               (hp.fmt(hp.now()), message_id))
+    return jsonify({"ok": True})

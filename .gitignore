@@ -62,3 +62,4 @@ kagae/.env
 kagae-src.tar.gz
 .admin-cookie
 .portal-cookie
+.chat-cookie
