@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>收银台 · kagae-0145</title>
+<link rel="icon" href="/static/kagae/favicon.png">
+<link rel="stylesheet" href="/static/gw/portal.css">
+<meta name="robots" content="noindex">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/"><img src="/static/kagae/icon.png" alt=""><span>cashier</span></a>
+    <a class="who" href="/api#billing">返回开放平台</a>
+  </header>
+  <main class="wrap">
+    <div class="checkout">
+      <section class="card pay-main">
+        <h3>订单 #{{ order.id }}</h3>
+        <p class="amount">{{ '%.2f'|format(order.amount_yuan) }} 元</p>
+        <p class="dim">支付后额度会自动到账：{{ '%.2f'|format(order.amount_yuan) }} 元 ≈ {{ order.amount_yuan * 10000000 }} tokens</p>
+        <div class="qr-wrap">
+          {% if order.pay_url %}
+          <img class="qr" src="/api/billing/qr/{{ order.id }}.svg" alt="支付二维码">
+          {% else %}
+          <p class="dim">暂时没有支付链接，请返回重试</p>
+          {% endif %}
+        </div>
+        <a class="btn primary block" href="{{ order.pay_url or '#' }}" target="_blank" rel="noopener">用支付宝付款</a>
+        <p class="dim tiny">手机扫码，或点上面的按钮唤起支付宝。页面跳转不代表已付款。</p>
+      </section>
+      <section class="card pay-side">
+        <h3>订单状态</h3>
+        <p id="status" class="status">待查询…</p>
+        <p class="dim tiny" id="checked"></p>
+        <div class="row" style="margin-top:12px">
+          <button id="query">查询支付状态</button>
+        </div>
+        <p class="dim tiny" style="margin-top:16px">付款完成后点「查询支付状态」，确认后额度自动更新。也可以直接回开放平台查看额度。</p>
+      </section>
+    </div>
+  </main>
+  <script>
+    (function () {
+      var orderId = {{ order.id }};
+      var statusEl = document.getElementById('status');
+      var checkedEl = document.getElementById('checked');
+      async function query() {
+        statusEl.textContent = '查询中…';
+        try {
+          var res = await fetch('/api/billing/order/' + orderId, { credentials: 'same-origin', cache: 'no-store' });
+          var data = await res.json();
+          if (!res.ok || data.ok === false) throw new Error(data.error || '查询失败');
+          var map = { PAID: '已支付', PENDING: '待支付', REFUNDED: '已退款', UNKNOWN: '待确认' };
+          statusEl.textContent = map[data.status] || data.status;
+          statusEl.className = 'status ' + (data.status === 'PAID' ? 'ok' : '');
+          checkedEl.textContent = data.checked_at ? ('核验时间：' + data.checked_at) : '';
+          if (data.status === 'PAID') { location.href = '/api#billing'; }
+        } catch (err) {
+          statusEl.textContent = err.message;
+          statusEl.className = 'status err';
+        }
+      }
+      document.getElementById('query').onclick = query;
+      query();
+    })();
+  </script>
+</body>
+</html>

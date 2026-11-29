@@ -99,27 +99,19 @@ def chat_completions():
     over_quota = quota <= 0 or used >= quota
     paid_mode = False
     if over_quota and config.OPCPAY_ENFORCE:
-        from .routes_billing import charge as billing_charge, gate as billing_gate, purchase_link as billing_link
+        from .routes_billing import gate as billing_gate, purchase_link as billing_link
 
-        granted, _access = billing_gate(key["developer_id"])
+        granted, quota = billing_gate(key["developer_id"])
         if not granted:
             link = billing_link(key["developer_id"])
             body = {
-                "message": "本月免费额度已用完，请先购买额度",
+                "message": "免费额度已用完，请先充值额度",
                 "type": "payment_required",
-                "purchase_url": link.get("pay_url", ""),
-                "qr_url": link.get("qr_url", ""),
+                "quota_yuan": (quota or {}).get("quota_yuan", 0),
+                "checkout_url": link.get("checkout_url", ""),
                 "order_id": link.get("id"),
             }
             return jsonify({"error": body}), 402
-        ok, status = billing_charge(key["developer_id"], request_id, model_name,
-                                    request.headers.get("Idempotency-Key", ""))
-        if not ok:
-            return jsonify({"error": {
-                "message": "额度核销确认中，请用同一个 Idempotency-Key 重试",
-                "type": "consumption_pending",
-                "status": status,
-            }}), 409
         paid_mode = True
     elif over_quota and hp.balance_of(key["developer_id"]) <= 0:
         return jsonify({"error": {"message": "本月免费额度已用完，请充值", "type": "quota_exceeded"}}), 429
@@ -165,6 +157,10 @@ def chat_completions():
                             key_id=key["id"], model_name=model_name, source="b",
                             status="ok" if source != "fallback" else "error",
                             input_tokens=input_tokens, output_tokens=output_tokens, latency_ms=int(latency))
+    if paid_mode:
+        from .routes_billing import record_usage
+
+        record_usage(key["developer_id"], int(input_tokens + output_tokens), request_id, model_name)
     return _oai_response(model_name, text, input_tokens, output_tokens, source, request_id)
 
 

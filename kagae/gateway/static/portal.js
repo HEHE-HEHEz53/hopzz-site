@@ -1,4 +1,4 @@
-/* Kagae 开放平台前端 */
+/* Kagae 开放平台 */
 (function () {
   'use strict';
   var view = document.getElementById('view');
@@ -13,7 +13,20 @@
     el.textContent = text || '';
     el.className = 'toast show' + (ok ? '' : ' err');
     clearTimeout(toast._t);
-    toast._t = setTimeout(function () { el.className = 'toast'; }, 2600);
+    toast._t = setTimeout(function () { el.className = 'toast'; }, 2400);
+  }
+
+  function copy(text, label) {
+    var done = function () { toast((label || '已复制'), true); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(function () { fallback(); });
+    } else { fallback(); }
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { toast('复制失败', false); }
+      document.body.removeChild(ta);
+    }
   }
 
   async function api(path, options) {
@@ -32,50 +45,78 @@
     return data;
   }
 
+  function fmtTokens(n) {
+    n = Number(n || 0);
+    if (n >= 100000000) return (n / 100000000).toFixed(2) + ' 亿';
+    if (n >= 10000) return (n / 10000).toFixed(1) + ' 万';
+    return String(n);
+  }
+
+  function quotaCards(quota, usage, tokensPerYuan) {
+    var yuan = quota && quota.quota_yuan ? quota.quota_yuan : 0;
+    var tokens = quota && quota.quota_tokens ? quota.quota_tokens : 0;
+    return '<div class="stats">' +
+      '<div class="stat"><span class="k">剩余额度</span><strong>' + yuan.toFixed(2) + ' 元</strong>' +
+      '<span class="s">≈ ' + fmtTokens(tokens) + ' tokens</span></div>' +
+      '<div class="stat"><span class="k">累计用量</span><strong>' + fmtTokens(usage ? usage.tokens : 0) + ' tokens</strong>' +
+      '<span class="s">' + (usage ? usage.requests : 0) + ' 次请求</span></div>' +
+      '<div class="stat"><span class="k">本月用量</span><strong>' + fmtTokens(usage ? usage.month_tokens : 0) + ' tokens</strong>' +
+      '<span class="s">' + (usage ? usage.month_requests : 0) + ' 次请求</span></div>' +
+      '</div>' +
+      '<p class="dim">兑换比例：1 元 = ' + fmtTokens(tokensPerYuan || 10000000) + ' tokens</p>';
+  }
+
   // ---------------------------------------------------------------- 概览
 
   async function overview() {
+    var data = await api('/api/billing/summary');
+    view.innerHTML = '<div class="card"><h3>用量与额度</h3>' +
+      quotaCards(data.quota, data.usage, data.tokens_per_yuan) + '</div>' +
+      '<div class="card"><h3>接入</h3>' +
+      '<div class="kv"><span>Base URL</span><code>/v1</code><span>鉴权</span><code>Authorization: Bearer &lt;API Key&gt;</code></div>' +
+      '<p class="dim">去「API Key」创建密钥，去「接入文档」复制调用示例。</p></div>';
     var me = await api('/api/me');
     document.getElementById('who').textContent = '@' + me.account.username;
-    var models = await api('/api/models');
-    var usage = await api('/api/usage');
-    view.innerHTML =
-      '<div class="card"><h3>概览</h3>' +
-      '<p>账户：' + esc(me.account.display_name) + ' · 开发者 #' + me.developer.id +
-      ' · 套餐：' + esc(me.plan ? me.plan.name : '无') + '</p>' +
-      '<p class="dim">可用模型：' + models.items.map(function (m) { return esc(m.name); }).join('、') + '</p>' +
-      '<p class="dim">累计请求 ' + usage.totals.requests + ' 次 · 输入 ' + usage.totals.input_tokens +
-      ' tokens · 输出 ' + usage.totals.output_tokens + ' tokens</p>' +
-      '<pre class="code">Base URL: https://kagae.hopzz.top/v1\nAuthorization: Bearer &lt;API Key&gt;\nPOST /v1/chat/completions</pre>' +
-      '</div>' +
-      '<div class="card"><h3>快速开始</h3><pre>curl https://kagae.hopzz.top/v1/chat/completions \\\n  -H "Authorization: Bearer $KAGAE_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d \'{"model":"' + esc(models.items[0] ? models.items[0].name : 'kagae-0145') +
-      '","messages":[{"role":"user","content":"你好"}]}\'</pre></div>';
   }
 
-  // ---------------------------------------------------------------- Keys
+  // ---------------------------------------------------------------- Key
 
   async function keys() {
     var data = await api('/api/keys');
     var rows = data.items.map(function (k) {
-      return '<tr><td>' + esc(k.name) + '</td><td class="dim">' + esc(k.prefix) + '…</td><td>' +
+      return '<tr><td>' + esc(k.name) + '</td><td class="mono dim">' + esc(k.prefix) + '…</td><td>' +
         (k.status === 'active' ? '<span class="tag ok">可用</span>' : '<span class="tag">已吊销</span>') +
         '</td><td class="dim">' + esc(k.last_used_at || '从未使用') + '</td>' +
-        '<td>' + (k.status === 'active' ? '<button class="danger" data-del="' + k.id + '">吊销</button>' : '') + '</td></tr>';
+        '<td>' + (k.status === 'active' ? '<button class="sm danger" data-del="' + k.id + '">吊销</button>' : '') + '</td></tr>';
     }).join('');
     view.innerHTML =
-      '<div class="card"><h3>新建 API Key</h3>' +
-      '<div class="row"><input id="k-name" placeholder="备注名，如 本地脚本">' +
-      '<button id="k-create">创建 Key</button></div>' +
+      '<div class="card"><h3>API Key</h3>' +
+      '<div class="row"><button class="primary" id="new-key">新建 Key</button></div>' +
+      '<div id="key-form" hidden style="margin-top:12px">' +
+      '<input id="k-name" placeholder="备注（例如：本地脚本）">' +
+      '<div class="row" style="margin-top:10px"><button class="primary" id="k-create">创建</button>' +
+      '<button class="ghost" id="k-cancel">取消</button></div></div>' +
       '<div id="k-new"></div></div>' +
-      '<div class="card"><h3>我的 Key</h3><table><thead><tr><th>名称</th><th>前缀</th><th>状态</th><th>最近使用</th><th></th></tr></thead><tbody>' +
+      '<div class="card"><h3>密钥列表</h3><table><thead><tr><th>备注</th><th>前缀</th><th>状态</th><th>最近使用</th><th></th></tr></thead><tbody>' +
       (rows || '<tr><td colspan="5" class="dim">还没有 Key</td></tr>') + '</tbody></table></div>';
 
+    document.getElementById('new-key').onclick = function () {
+      document.getElementById('key-form').hidden = false;
+      document.getElementById('k-name').focus();
+    };
+    document.getElementById('k-cancel').onclick = function () {
+      document.getElementById('key-form').hidden = true;
+    };
     document.getElementById('k-create').onclick = async function () {
       try {
         var created = await api('/api/keys', { method: 'POST', body: { name: document.getElementById('k-name').value } });
         document.getElementById('k-new').innerHTML =
-          '<pre class="code">' + esc(created.token) + '</pre><p class="dim">明文只显示这一次，请立刻保存。</p>';
-        toast('已创建 Key', true);
+          '<div class="note" style="margin-top:14px"><div style="flex:1">' +
+          '<p class="dim" style="margin-bottom:6px">密钥只显示这一次</p>' +
+          '<code class="mono">' + esc(created.token) + '</code></div>' +
+          '<button class="sm" id="copy-key">复制</button></div>';
+        document.getElementById('copy-key').onclick = function () { copy(created.token, '密钥已复制'); };
+        keys();
       } catch (err) { toast(err.message, false); }
     };
     view.addEventListener('click', async function (ev) {
@@ -83,8 +124,7 @@
       if (!btn) return;
       try {
         await api('/api/keys/' + btn.dataset.del, { method: 'DELETE' });
-        toast('已吊销，立即失效', true);
-        keys();
+        toast('已吊销', true); keys();
       } catch (err) { toast(err.message, false); }
     }, { once: true });
   }
@@ -95,53 +135,79 @@
     var data = await api('/api/usage');
     var rows = data.items.map(function (u) {
       return '<tr><td>' + esc(u.date) + '</td><td>' + esc(u.model_name) + '</td><td>' + u.requests +
-        '</td><td>' + u.input_tokens + '</td><td>' + u.output_tokens + '</td><td>' + u.blocked + '</td></tr>';
+        '</td><td>' + fmtTokens(u.input_tokens) + '</td><td>' + fmtTokens(u.output_tokens) + '</td><td>' + u.blocked + '</td></tr>';
     }).join('');
-    view.innerHTML = '<div class="card"><h3>用量（按天/模型）</h3>' +
+    view.innerHTML = '<div class="card"><h3>按天 / 模型</h3>' +
       '<table><thead><tr><th>日期</th><th>模型</th><th>请求</th><th>输入</th><th>输出</th><th>拦截</th></tr></thead><tbody>' +
       (rows || '<tr><td colspan="6" class="dim">暂无用量</td></tr>') + '</tbody></table></div>';
   }
 
-  // ---------------------------------------------------------------- 文档
+  // ---------------------------------------------------------------- 接入文档
 
   async function docs() {
-    var data = await api('/api/docs');
-    var models = data.models.map(function (m) { return m.name + '（' + m.display_name + '）'; }).join('\n');
+    var models = await api('/api/models');
+    var base = location.origin + '/v1';
+    var names = models.items.map(function (m) { return m.name; });
+    var modelRows = models.items.map(function (m) {
+      return '<tr><td><code class="mono">' + esc(m.name) + '</code></td><td class="dim">' + esc(m.display_name) + '</td>' +
+        '<td><button class="sm" data-model="' + esc(m.name) + '">复制模型名</button></td></tr>';
+    }).join('');
+    var example = 'curl ' + base + '/chat/completions \\\n' +
+      '  -H "Authorization: Bearer $KAGAE_KEY" \\\n' +
+      '  -H "Content-Type: application/json" \\\n' +
+      '  -d \'{"model":"' + (names[0] || 'kagae-0145') + '","messages":[{"role":"user","content":"你好"}]}\'';
     view.innerHTML =
-      '<div class="card"><h3>接入文档</h3>' +
-      '<pre class="code">Base URL: ' + esc(data.base_url) + '\n鉴权: ' + esc(data.auth) + '\n\n模型:\n' + esc(models) +
-      '\n\nPOST /v1/chat/completions\nGET  /v1/models\nGET  /v1/models/{name}\nGET  /v1/usage\nGET  /v1/health</pre></div>' +
-      '<div class="card"><h3>示例</h3><pre class="code">curl ' + esc(data.base_url) + '/chat/completions \\\n  -H "Authorization: Bearer $KAGAE_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d \'' +
-      esc(JSON.stringify(data.example.body)) + '\'</pre></div>';
+      '<div class="card"><h3>地址与鉴权</h3>' +
+      '<div class="block"><span class="lbl">Base URL</span><div class="row"><code class="mono grow">' + esc(base) + '</code>' +
+      '<button class="sm" data-copy="' + esc(base) + '">复制</button></div></div>' +
+      '<div class="block"><span class="lbl">请求头</span><div class="row"><code class="mono grow">Authorization: Bearer &lt;API Key&gt;</code>' +
+      '<button class="sm" data-copy="Authorization: Bearer ">复制</button></div></div></div>' +
+      '<div class="card"><h3>可用模型（实时）</h3>' +
+      '<table><thead><tr><th>模型</th><th>名称</th><th></th></tr></thead><tbody>' +
+      (modelRows || '<tr><td colspan="3" class="dim">暂无可用模型</td></tr>') + '</tbody></table></div>' +
+      '<div class="card"><h3>调用示例</h3>' +
+      '<pre class="code">' + esc(example) + '</pre>' +
+      '<div class="row" style="margin-top:10px"><button class="sm" data-copy="' + esc(example) + '">复制示例</button></div></div>' +
+      '<div class="card"><h3>接口</h3><table><tbody>' +
+      '<tr><td class="mono">POST /v1/chat/completions</td><td class="dim">对话</td></tr>' +
+      '<tr><td class="mono">GET /v1/models</td><td class="dim">模型列表</td></tr>' +
+      '<tr><td class="mono">GET /v1/usage</td><td class="dim">用量</td></tr></tbody></table></div>';
+
+    view.addEventListener('click', function (ev) {
+      var b = ev.target.closest('button[data-copy]');
+      if (b) { copy(b.dataset.copy, '已复制'); return; }
+      var m = ev.target.closest('button[data-model]');
+      if (m) { copy(m.dataset.model, '模型名已复制'); }
+    });
   }
 
-  // ---------------------------------------------------------------- 账单
+  // ---------------------------------------------------------------- 充值与订单
 
   async function billing() {
     var data = await api('/api/billing/product');
+    var orders = await api('/api/billing/orders');
+    var quota = data.quota || {};
     var options = data.options || [];
-    var access = data.access || {};
-    var remaining = access.remaining != null ? access.remaining : 0;
-    var granted = access.access_granted === true || access.decision === 'ALLOW';
-
     var skuRows = options.map(function (o) {
-      return '<tr><td>' + esc(o.display_name || o.sku_id) + '</td><td>' + esc(o.price) + ' 元</td>' +
-        '<td>' + (o.quota_amount || 1) + ' ' + esc(o.quota_unit === 'POINT' ? '积分' : (o.quota_unit || '')) + '</td>' +
+      return '<tr><td>' + esc(o.display_name || o.sku_id) + '</td><td>' + Number(o.price || 0).toFixed(2) + ' 元</td>' +
+        '<td>' + Number(o.quota_yuan || o.price || 0).toFixed(2) + ' 元额度</td>' +
         '<td><button data-buy="' + esc(o.sku_id) + '">购买</button></td></tr>';
+    }).join('');
+    var orderRows = orders.items.map(function (o) {
+      var label = { READY: '待支付', PENDING: '待支付', PAID: '已支付', REFUNDED: '已退款', UNKNOWN: '待确认', CREATED: '待支付', ERROR: '创建失败' }[o.status] || o.status;
+      return '<tr><td>#' + o.id + '</td><td>' + o.amount_yuan.toFixed(2) + ' 元</td><td>' + esc(label) + '</td>' +
+        '<td class="dim">' + esc(o.created_at) + '</td>' +
+        '<td><a class="btn sm ghost" href="' + esc(o.checkout_url) + '">查看</a></td></tr>';
     }).join('');
 
     view.innerHTML =
-      '<div class="card"><h3>可用额度</h3>' +
-      '<p style="font-size:24px;font-weight:600">' + remaining + ' 积分</p>' +
-      '<p class="dim">' + (granted ? '额度充足，可直接调用 /v1 接口' : '额度不足，购买后即可调用 /v1 接口') + '</p>' +
-      '<p class="dim">1 元 = 1 积分；免费额度用完后，每次 API 请求核销 ' + (data.points_per_call || 1) + ' 积分</p></div>' +
-      '<div class="card"><h3>购买额度</h3>' +
-      '<table><thead><tr><th>套餐</th><th>价格</th><th>积分</th><th></th></tr></thead><tbody>' +
-      (skuRows || '<tr><td colspan="4" class="dim">商户未配置套餐</td></tr>') + '</tbody></table>' +
-      '<div id="pay-box" style="margin-top:12px"></div></div>' +
-      '<div class="card"><h3>说明</h3>' +
-      '<p class="dim">支付由支付宝「一人付」提供。创建购买入口不代表已付款；付款后额度由支付宝统一管理，' +
-      '以服务端 <code>access</code> / <code>consume</code> 结果为准。</p></div>';
+      '<div class="card"><h3>额度</h3>' + quotaCards(quota, null, data.tokens_per_yuan) + '</div>' +
+      '<div class="card"><h3>充值</h3>' +
+      '<table><thead><tr><th>金额</th><th>支付</th><th>到账额度</th><th></th></tr></thead><tbody>' +
+      (skuRows || '<tr><td colspan="4" class="dim">暂无可购买项</td></tr>') + '</tbody></table></div>' +
+      '<div class="card"><h3>我的订单</h3>' +
+      '<table><thead><tr><th>订单</th><th>金额</th><th>状态</th><th>时间</th><th></th></tr></thead><tbody>' +
+      (orderRows || '<tr><td colspan="5" class="dim">还没有订单</td></tr>') + '</tbody></table></div>';
 
     view.addEventListener('click', async function (ev) {
       var btn = ev.target.closest('button[data-buy]');
@@ -149,23 +215,8 @@
       btn.disabled = true;
       try {
         var res = await api('/api/billing/purchase', { method: 'POST', body: { sku_id: btn.dataset.buy } });
-        var order = res.order || {};
-        var box = document.getElementById('pay-box');
-        box.innerHTML = '<div class="note">订单 #' + order.id + ' 已创建，请用支付宝打开：' +
-          '<a href="' + esc(order.pay_url || '#') + '" target="_blank" rel="noopener">唤起支付宝</a>' +
-          ' · <a href="' + esc(order.qr_url || '#') + '" target="_blank" rel="noopener">收银台 / 二维码</a>' +
-          ' <button data-status="' + order.id + '" class="sm">查询支付状态</button></div>';
-      } catch (err) { toast(err.message, false); }
-      btn.disabled = false;
-    }, { once: true });
-
-    view.addEventListener('click', async function (ev) {
-      var btn = ev.target.closest('button[data-status]');
-      if (!btn) return;
-      try {
-        var res = await api('/api/billing/order/' + btn.dataset.status);
-        toast('订单状态：' + res.status + (res.status === 'UNKNOWN' ? '（待确认，稍后再查）' : ''), true);
-      } catch (err) { toast(err.message, false); }
+        location.href = res.order.checkout_url;
+      } catch (err) { toast(err.message, false); btn.disabled = false; }
     }, { once: true });
   }
 

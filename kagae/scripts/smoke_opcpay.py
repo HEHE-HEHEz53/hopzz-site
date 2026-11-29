@@ -1,4 +1,4 @@
-"""验证一人付接入：product / access / purchase（不付款）/ 免费额度与付费守卫逻辑。"""
+"""验证额度体系与一人付：summary / product / purchase / 收银台 / 二维码 / 订单列表。"""
 import json
 import re
 import uuid
@@ -43,26 +43,38 @@ def check(name, cond, extra=""):
         print(f"  [FAIL] {name} {extra}")
 
 
+r = s.get(MAIN + "/api/billing/summary")
+data = r.json()
+quota = data.get("quota", {})
+usage = data.get("usage", {})
+check("summary 200", r.status_code == 200 and data.get("ok") is True, f"→ {r.text[:120]}")
+check("额度 = 元", "quota_yuan" in quota, f"→ {json.dumps(quota, ensure_ascii=False)[:100]}")
+check("元 = 1000 万 tokens", quota.get("quota_tokens") == int(quota.get("quota_yuan", 0) * 10000000))
+check("有用量字段", "requests" in usage and "tokens" in usage)
+
 r = s.get(MAIN + "/api/billing/product")
 data = r.json()
-check("product 200", r.status_code == 200 and data.get("ok") is True, f"→ {r.text[:120]}")
 options = data.get("options") or []
-check("有套餐 SKU", len(options) > 0, f"{len(options)} 个")
-check("套餐是积分型", options and options[0].get("quota_unit") == "POINT")
+check("product 200", r.status_code == 200 and len(options) > 0, f"{len(options)} 个")
+check("套餐带额度（元）", options and "quota_yuan" in options[0])
 
-r = s.get(MAIN + "/api/billing/access")
-access = r.json().get("access", {})
-check("access 200", r.status_code == 200 and "access_granted" in access, f"→ {json.dumps(access, ensure_ascii=False)[:120]}")
-check("无购买时不给权益", access.get("access_granted") is False)
-
-r = s.post(MAIN + "/api/billing/purchase", json={"sku_id": options[0]["sku_id"] if options else ""})
+r = s.post(MAIN + "/api/billing/purchase", json={"sku_id": options[0]["sku_id"]})
 order = r.json().get("order", {})
-check("创建购买入口", r.status_code == 200 and bool(order.get("pay_url")), f"→ {r.text[:120]}")
-check("有支付宝唤起链接", "alipay" in (order.get("pay_url") or "").lower())
-check("有二维码/收银台链接", bool(order.get("qr_url")))
+check("创建订单", r.status_code == 200 and bool(order.get("checkout_url")), f"→ {r.text[:120]}")
+check("订单金额（元）", order.get("amount_yuan") == float(options[0].get("price", 0)))
 
-r = s.get(MAIN + f"/api/billing/order/{order.get('id')}")
-status = r.json()
-check("订单状态查询", r.status_code == 200 and status.get("status") in ("UNKNOWN", "PENDING", "PAID"), f"→ {status.get('status')}")
+r = s.get(MAIN + order.get("checkout_url", "/api"))
+check("收银台页面", r.status_code == 200 and "支付宝" in r.text, f"status={r.status_code}")
+
+r = s.get(MAIN + "/api/billing/qr/" + str(order.get("id")) + ".svg")
+check("二维码 SVG", r.status_code == 200 and "image/svg" in r.headers.get("Content-Type", ""))
+
+r = s.get(MAIN + "/api/billing/orders")
+items = r.json().get("items", [])
+check("订单列表", r.status_code == 200 and any(i["id"] == order.get("id") for i in items), f"{len(items)} 条")
+
+r = s.get(MAIN + "/api/billing/order/" + str(order.get("id")))
+status = r.json().get("status")
+check("订单状态查询", r.status_code == 200 and status in ("UNKNOWN", "PENDING", "PAID"), f"→ {status}")
 
 print(f"\n结果：通过 {ok}，失败 {bad}")

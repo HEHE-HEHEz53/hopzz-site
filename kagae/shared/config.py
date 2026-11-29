@@ -132,6 +132,8 @@ OPCPAY_BASE = env("KAGAE_OPCPAY_BASE", "https://ai6666.com/opcpay/api/pay/v1")
 OPCPAY_ENFORCE = env_bool("KAGAE_OPCPAY_ENFORCE", True)
 # 一次 API 请求消耗多少积分（默认 1 次请求 = 1 积分，可在 .env 调整）
 OPCPAY_POINTS_PER_CALL = env_int("KAGAE_OPCPAY_POINTS_PER_CALL", 1)
+# 额度兑换：1 元 = 1000 万 tokens（对外只展示元与 tokens，不展示积分）
+OPCPAY_TOKENS_PER_YUAN = env_int("KAGAE_OPCPAY_TOKENS_PER_YUAN", 10_000_000)
 if not INTERNAL_TOKEN:
     import hashlib as _hashlib
     INTERNAL_TOKEN = _hashlib.sha256(SECRET_KEY.encode()).hexdigest()[:32]

@@ -52,3 +52,34 @@ tr:last-child td { border-bottom: none; }
 .toast.show { opacity: 1; }
 .toast.err { border-color: #e5cdc9; color: var(--danger); }
 .code { font-size: 12.5px; word-break: break-all; font-family: var(--mono); }
+/* 统计 / 文档 / 收银台 */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.stat { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; background: var(--surface-2); }
+.stat .k { display: block; font-size: 12.5px; color: var(--muted); }
+.stat strong { display: block; margin: 4px 0 2px; font-size: 20px; font-weight: 600; }
+.stat .s { font-size: 12.5px; color: var(--muted); }
+.block { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-top: 10px; }
+.block .lbl { display: block; font-size: 12.5px; color: var(--muted); margin-bottom: 6px; }
+.kv { display: grid; grid-template-columns: 90px 1fr; gap: 8px 12px; font-size: 13.5px; margin: 10px 0; }
+.kv span { color: var(--muted); }
+.grow { flex: 1 1 220px; }
+.mono { font-family: var(--mono); font-size: 12.5px; }
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; border-radius: 9px;
+  border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; }
+.btn:hover { background: var(--surface-2); }
+.btn.primary { background: var(--ink); border-color: var(--ink); color: #fff; }
+.btn.ghost { background: transparent; border-color: var(--line); }
+.btn.block { width: 100%; justify-content: center; }
+.sm { padding: 5px 11px; font-size: 12.5px; }
+.note { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border: 1px solid var(--line);
+  border-radius: 10px; background: var(--surface-2); }
+.tiny { font-size: 11.5px; }
+.checkout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+.pay-main { text-align: center; }
+.amount { font-size: 30px; font-weight: 600; margin: 8px 0 4px; }
+.qr-wrap { display: flex; justify-content: center; padding: 18px 0; }
+.qr { width: 210px; height: 210px; border: 1px solid var(--line); border-radius: 10px; background: #fff; padding: 8px; }
+.status { font-size: 15px; font-weight: 600; margin: 8px 0 2px; }
+.status.ok { color: var(--ok); }
+.status.err { color: var(--danger); }
+@media (max-width: 760px) { .checkout { grid-template-columns: 1fr; } }
