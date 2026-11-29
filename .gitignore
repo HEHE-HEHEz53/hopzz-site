@@ -54,3 +54,9 @@ files/.newpw
 # StyleKit MCP 本地依赖
 tools/*/node_modules/
 tools/*/package-lock.json
+kagae/venv/
+kagae/data/
+kagae/logs/
+kagae/backups/
+kagae/.env
+kagae-src.tar.gz
