@@ -118,32 +118,53 @@
   // ---------------------------------------------------------------- 账单
 
   async function billing() {
-    var balance = await api('/api/billing/balance');
-    var plans = await api('/api/plans');
-    var tx = await api('/api/billing/transactions');
-    var planRows = plans.items.map(function (p) {
-      return '<tr><td>' + esc(p.name) + '</td><td>' + (p.price_cents / 100).toFixed(2) + ' 元</td><td>' +
-        p.quota_tokens_per_month + ' tokens/月</td><td>' + p.rate_limit_per_min + ' 次/分</td>' +
-        '<td>' + (p.price_cents > 0 ? '<button data-buy="' + p.id + '">下单</button>' : '<span class="dim">默认</span>') + '</td></tr>';
+    var data = await api('/api/billing/product');
+    var options = data.options || [];
+    var access = data.access || {};
+    var remaining = access.remaining != null ? access.remaining : 0;
+    var granted = access.access_granted === true || access.decision === 'ALLOW';
+
+    var skuRows = options.map(function (o) {
+      return '<tr><td>' + esc(o.display_name || o.sku_id) + '</td><td>' + esc(o.price) + ' 元</td>' +
+        '<td>' + (o.quota_amount || 1) + ' ' + esc(o.quota_unit === 'POINT' ? '积分' : (o.quota_unit || '')) + '</td>' +
+        '<td><button data-buy="' + esc(o.sku_id) + '">购买</button></td></tr>';
     }).join('');
-    var txRows = tx.items.map(function (t) {
-      return '<tr><td class="dim">' + esc(t.created_at) + '</td><td>' + esc(t.type) + '</td><td>' + (t.amount_cents / 100).toFixed(2) +
-        '</td><td>' + (t.balance_after / 100).toFixed(2) + '</td></tr>';
-    }).join('');
+
     view.innerHTML =
-      '<div class="card"><h3>余额</h3><p style="font-size:22px">' + (balance.balance_cents / 100).toFixed(2) + ' 元</p>' +
-      '<p class="dim">超出套餐额度后按 token 扣费；余额不足返回 402</p></div>' +
-      '<div class="card"><h3>套餐</h3><table><thead><tr><th>名称</th><th>价格</th><th>额度</th><th>限速</th><th></th></tr></thead><tbody>' +
-      planRows + '</tbody></table></div>' +
-      '<div class="card"><h3>流水</h3><table><thead><tr><th>时间</th><th>类型</th><th>金额</th><th>余额</th></tr></thead><tbody>' +
-      (txRows || '<tr><td colspan="4" class="dim">暂无流水</td></tr>') + '</tbody></table></div>';
+      '<div class="card"><h3>可用额度</h3>' +
+      '<p style="font-size:24px;font-weight:600">' + remaining + ' 积分</p>' +
+      '<p class="dim">' + (granted ? '额度充足，可直接调用 /v1 接口' : '额度不足，购买后即可调用 /v1 接口') + '</p>' +
+      '<p class="dim">1 元 = 1 积分；免费额度用完后，每次 API 请求核销 ' + (data.points_per_call || 1) + ' 积分</p></div>' +
+      '<div class="card"><h3>购买额度</h3>' +
+      '<table><thead><tr><th>套餐</th><th>价格</th><th>积分</th><th></th></tr></thead><tbody>' +
+      (skuRows || '<tr><td colspan="4" class="dim">商户未配置套餐</td></tr>') + '</tbody></table>' +
+      '<div id="pay-box" style="margin-top:12px"></div></div>' +
+      '<div class="card"><h3>说明</h3>' +
+      '<p class="dim">支付由支付宝「一人付」提供。创建购买入口不代表已付款；付款后额度由支付宝统一管理，' +
+      '以服务端 <code>access</code> / <code>consume</code> 结果为准。</p></div>';
 
     view.addEventListener('click', async function (ev) {
       var btn = ev.target.closest('button[data-buy]');
       if (!btn) return;
+      btn.disabled = true;
       try {
-        var order = await api('/api/orders', { method: 'POST', body: { plan_id: Number(btn.dataset.buy) } });
-        toast('订单 #' + order.order_id + ' 已创建（支付通道待接入）', true);
+        var res = await api('/api/billing/purchase', { method: 'POST', body: { sku_id: btn.dataset.buy } });
+        var order = res.order || {};
+        var box = document.getElementById('pay-box');
+        box.innerHTML = '<div class="note">订单 #' + order.id + ' 已创建，请用支付宝打开：' +
+          '<a href="' + esc(order.pay_url || '#') + '" target="_blank" rel="noopener">唤起支付宝</a>' +
+          ' · <a href="' + esc(order.qr_url || '#') + '" target="_blank" rel="noopener">收银台 / 二维码</a>' +
+          ' <button data-status="' + order.id + '" class="sm">查询支付状态</button></div>';
+      } catch (err) { toast(err.message, false); }
+      btn.disabled = false;
+    }, { once: true });
+
+    view.addEventListener('click', async function (ev) {
+      var btn = ev.target.closest('button[data-status]');
+      if (!btn) return;
+      try {
+        var res = await api('/api/billing/order/' + btn.dataset.status);
+        toast('订单状态：' + res.status + (res.status === 'UNKNOWN' ? '（待确认，稍后再查）' : ''), true);
       } catch (err) { toast(err.message, false); }
     }, { once: true });
   }

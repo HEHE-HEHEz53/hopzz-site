@@ -3,36 +3,79 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kagae · 花芽江</title>
+<title>Kagae · kagae-0145</title>
+<link rel="icon" href="/static/kagae/favicon.png">
+<link rel="apple-touch-icon" href="/static/kagae/apple-touch-icon.png">
+<link rel="stylesheet" href="/static/kagae/kagae-ui.css">
 <style>
-  :root { color-scheme: dark; }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; min-height: 100vh; display: grid; place-items: center;
-    background: radial-gradient(circle at 30% 20%, #101724, #070a0f 60%);
-    color: #c9d6e6; font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  }
-  .card { width: min(560px, 88vw); border: 1px solid rgba(120,170,220,.18); border-radius: 16px; padding: 28px 26px; background: rgba(12,18,28,.72); }
-  h1 { margin: 0 0 6px; font-size: 20px; letter-spacing: .16em; font-weight: 600; color: #dce7f5; }
-  .tag { margin: 0 0 22px; font-size: 12px; color: #6f8aa6; letter-spacing: .2em; }
-  ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
-  a { display: flex; justify-content: space-between; padding: 11px 14px; border: 1px solid rgba(120,170,220,.16); border-radius: 10px; color: #a9c4dd; text-decoration: none; font-size: 13px; }
-  a:hover { border-color: rgba(120,170,220,.4); color: #d7e6f7; }
-  .st { font-size: 11px; color: #58718a; }
-  footer { margin-top: 22px; font-size: 11px; color: #4f6579; }
+  .home { width: min(720px, 92vw); margin: 0 auto; padding: 56px 0 40px; }
+  .home .topbar { padding-bottom: 40px; }
+  .hero { padding: 8px 0 34px; }
+  .hero h1 { font-size: 30px; letter-spacing: -0.02em; }
+  .hero p { margin-top: 10px; color: var(--muted); font-size: 14.5px; }
+  .entries { display: grid; gap: 10px; }
+  .entry { display: flex; align-items: center; gap: 14px; padding: 15px 16px; border: 1px solid var(--line);
+           border-radius: 12px; background: var(--surface); }
+  .entry:hover { border-color: var(--line-strong); }
+  .entry .icon { color: var(--muted); }
+  .entry .t, .entry .d { display: block; }\n  .entry .t { font-size: 14.5px; }
+  .entry .d { margin-top: 1px; font-size: 12.5px; color: var(--muted); }
+  .entry .arrow { margin-left: auto; color: var(--line-strong); }
+  .foot { display: flex; gap: 18px; margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--line);
+          font-size: 12.5px; color: var(--muted); }
+  .foot a:hover { color: var(--ink); }
 </style>
 </head>
 <body>
-  <main class="card">
-    <h1>KAGAE</h1>
-    <p class="tag">游荡在数据流中的机械生命体</p>
-    <ul>
-      <li><a href="/chat/">聊天站 <span class="st">/chat</span></a></li>
-      <li><a href="/api">开放平台 <span class="st">/api</span></a></li>
-      <li><a href="https://acct.hopzz.top">账户中心 <span class="st">acct.hopzz.top</span></a></li>
-      <li><a href="/admin/">管理台 <span class="st">/admin</span></a></li>
-    </ul>
-    <footer>kagae.hopzz.top · 编号 0145</footer>
+  <main class="home">
+    <header class="topbar">
+      <div class="brand">
+        <img src="/static/kagae/icon.png" alt="">
+        <span>kagae</span>
+        <small>0145</small>
+      </div>
+      <span class="spacer"></span>
+      <nav class="topnav">
+        <a href="https://acct.hopzz.top">账户</a>
+        <a href="/api">开发者</a>
+      </nav>
+    </header>
+
+    <section class="hero">
+      <h1>游荡在数据流中的机械生命体。</h1>
+      <p>kagae-0145 是一套可对话、可接入的模型接口。聊天免费使用；开发者按量接入。</p>
+    </section>
+
+    <section class="entries">
+      <a class="entry" href="/chat/">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H7l-4 3V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z"/><path d="M9 11h6M9 15h4"/></svg>
+        <span><span class="t">聊天</span><span class="d">与 kagae-0145 对话，记录只保存在本地浏览器</span></span>
+        <svg class="icon arrow" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+      </a>
+      <a class="entry" href="/api">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M8 9l-3 3 3 3M16 9l3 3-3 3M13 6l-2 12"/></svg>
+        <span><span class="t">开放平台</span><span class="d">API Key、用量、额度购买与接入文档</span></span>
+        <svg class="icon arrow" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+      </a>
+      <a class="entry" href="https://acct.hopzz.top/login">
+        <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.6-3.4 4-5 7-5s5.4 1.6 7 5"/></svg>
+        <span><span class="t">账户</span><span class="d">HOPZZ 统一账户，登录后可用聊天与开发者功能</span></span>
+        <svg class="icon arrow" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+      </a>
+      <a class="entry" href="/admin/">
+        <svg class="icon" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M4 11h16"/></svg>
+        <span><span class="t">管理台</span><span class="d">模型、敏感词、知识库与辅助 AI</span></span>
+        <svg class="icon arrow" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+      </a>
+    </section>
+
+    <footer class="foot">
+      <span>kagae.hopzz.top</span>
+      <a href="https://hopzz.top">hopzz.top</a>
+      <a href="https://git.hopzz.top">git</a>
+      <span class="spacer"></span>
+      <span class="mono">0145</span>
+    </footer>
   </main>
 </body>
 </html>

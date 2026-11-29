@@ -123,6 +123,15 @@ DEFAULT_DEFENSE_RESPONSE = env(
     "[kagae-0145]：安全协议启动。通讯已切断。",
 )
 MAX_CONTEXT_MESSAGES = env_int("KAGAE_MAX_CONTEXT_MESSAGES", 20)
+
+# ---------------------------------------------------------------- 一人付（opcpay）
+# API Key 只放服务端环境变量（小写 opcpay_api_key，遵循官方 SDK 约定）
+OPCPAY_API_KEY = env("opcpay_api_key", "") or env("KAGAE_OPCPAY_API_KEY", "")
+OPCPAY_BASE = env("KAGAE_OPCPAY_BASE", "https://ai6666.com/opcpay/api/pay/v1")
+# 免费额度用完后是否强制走一人付权益校验
+OPCPAY_ENFORCE = env_bool("KAGAE_OPCPAY_ENFORCE", True)
+# 一次 API 请求消耗多少积分（默认 1 次请求 = 1 积分，可在 .env 调整）
+OPCPAY_POINTS_PER_CALL = env_int("KAGAE_OPCPAY_POINTS_PER_CALL", 1)
 if not INTERNAL_TOKEN:
     import hashlib as _hashlib
     INTERNAL_TOKEN = _hashlib.sha256(SECRET_KEY.encode()).hexdigest()[:32]

@@ -58,7 +58,7 @@
     thread.innerHTML = conv ? conv.messages.map(function (m) {
       return '<div class="msg ' + m.role + (m.pending ? ' pending' : '') + '">' +
         '<div class="bubble">' + esc(m.content) + '</div>' +
-        '<div class="time">' + (m.role === 'user' ? '你' : '花芽江') + ' · ' + fmtTime(m.ts || Date.now()) + '</div></div>';
+        '<div class="time">' + (m.role === 'user' ? '你' : 'kagae-0145') + ' · ' + fmtTime(m.ts || Date.now()) + '</div></div>';
     }).join('') : '';
     if (!conv || !conv.messages.length) {
       thread.appendChild(emptyEl);

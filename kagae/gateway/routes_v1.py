@@ -6,10 +6,9 @@ import uuid
 
 from flask import Blueprint, jsonify, request
 
-from shared import db
+from shared import config, db
 
-from . import helpers as hp
-from . import pipeline
+from . import helpers as hp, pipeline
 
 bp = Blueprint("v1", __name__)
 
@@ -93,12 +92,36 @@ def chat_completions():
                    (key["account_id"], model_name, "sensitive"))
         return _oai_response(model_name, defense.get("defense_response") or "通讯已切断。", 0, 0, "blocked", request_id)
 
-    # 2) 配额 / 余额
+    # 2) 免费额度 → 超额后用一人付权益（付费模式）
     plan = hp.current_plan(key["developer_id"])
     used = pipeline.monthly_tokens(key["developer_id"])
     quota = int(plan.get("quota_tokens_per_month") or 0) if plan else 0
-    over_quota = quota > 0 and used >= quota
-    if over_quota and hp.balance_of(key["developer_id"]) <= 0:
+    over_quota = quota <= 0 or used >= quota
+    paid_mode = False
+    if over_quota and config.OPCPAY_ENFORCE:
+        from .routes_billing import charge as billing_charge, gate as billing_gate, purchase_link as billing_link
+
+        granted, _access = billing_gate(key["developer_id"])
+        if not granted:
+            link = billing_link(key["developer_id"])
+            body = {
+                "message": "本月免费额度已用完，请先购买额度",
+                "type": "payment_required",
+                "purchase_url": link.get("pay_url", ""),
+                "qr_url": link.get("qr_url", ""),
+                "order_id": link.get("id"),
+            }
+            return jsonify({"error": body}), 402
+        ok, status = billing_charge(key["developer_id"], request_id, model_name,
+                                    request.headers.get("Idempotency-Key", ""))
+        if not ok:
+            return jsonify({"error": {
+                "message": "额度核销确认中，请用同一个 Idempotency-Key 重试",
+                "type": "consumption_pending",
+                "status": status,
+            }}), 409
+        paid_mode = True
+    elif over_quota and hp.balance_of(key["developer_id"]) <= 0:
         return jsonify({"error": {"message": "本月免费额度已用完，请充值", "type": "quota_exceeded"}}), 429
 
     # 3) 本地知识库
@@ -132,8 +155,8 @@ def chat_completions():
         source = "fallback"
         output_tokens = pipeline.estimate_tokens(text)
 
-    # 5) 计费（超出免费额度才扣）
-    if over_quota:
+    # 5) 计费：付费模式已在请求前核销；非强制模式下按余额扣
+    if over_quota and not paid_mode and not config.OPCPAY_ENFORCE:
         cents = pipeline.price_cents(model, input_tokens, output_tokens)
         if cents > 0:
             pipeline.charge(key["developer_id"], cents)

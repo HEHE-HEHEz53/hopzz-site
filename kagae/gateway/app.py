@@ -7,6 +7,7 @@ from shared import config
 from shared.service import make_app
 
 from . import helpers as gw
+from .routes_billing import bp as billing_bp
 from .routes_internal import bp as internal_bp
 from .routes_portal import bp as portal_bp
 from .routes_v1 import bp as v1_bp
@@ -20,6 +21,7 @@ app = make_app(
 )
 app.register_blueprint(portal_bp)
 app.register_blueprint(internal_bp)
+app.register_blueprint(billing_bp)
 app.register_blueprint(v1_bp)
 app.teardown_appcontext(gw.close_db)
 

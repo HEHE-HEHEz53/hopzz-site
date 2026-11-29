@@ -83,7 +83,7 @@ def main() -> int:
 
     # 2) 走完整 SSO 授权流程（跨域，允许自动跟随）
     r = s.get(MAIN + "/api", allow_redirects=True)
-    check("SSO 回跳后到达门户", r.status_code == 200 and "Kagae 开放平台" in r.text, f"status={r.status_code}")
+    check("SSO 回跳后到达门户", r.status_code == 200 and "开放平台" in r.text, f"status={r.status_code}")
     check("拿到门户 Cookie", "kagae_b_session" in s.cookies)
 
     r = s.get(MAIN + "/api/me")

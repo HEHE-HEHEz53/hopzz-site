@@ -224,7 +224,7 @@ INSERT INTO models(
   context_window, tools_enabled, knowledge_enabled, visible_b, visible_c, status, current_version
 ) VALUES (
   'kagae-0145',
-  '花芽江',
+  'kagae-0145',
   '',
   '# 角色设定
 [kagae-0145]，汉字名为「花芽江」。
