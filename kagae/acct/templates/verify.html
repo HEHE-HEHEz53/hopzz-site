@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}验证邮箱 · HOPZZ 账户中心{% endblock %}
+{% block content %}
+<section class="panel">
+  <h1>验证邮箱</h1>
+  <p class="sub">6 位验证码，10 分钟内有效</p>
+  <form id="f">
+    <label for="email">邮箱</label>
+    <input id="email" type="email" value="{{ email }}" required>
+    <label for="code">验证码</label>
+    <input id="code" type="text" inputmode="numeric" maxlength="6" required>
+    <div id="captcha"></div>
+    <button class="primary" type="submit" id="submit">验证</button>
+    <div class="row" style="margin-top:10px">
+      <button class="ghost" type="button" id="resend">重新发送</button>
+    </div>
+    <div class="msg" id="msg" role="status"></div>
+  </form>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var purpose = {{ purpose|tojson }};
+  document.getElementById('f').addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    var btn = document.getElementById('submit');
+    btn.disabled = true;
+    try {
+      await K.api('/api/email/verify', { method: 'POST', body: {
+        email: document.getElementById('email').value.trim(),
+        code: document.getElementById('code').value.trim(),
+        purpose: purpose,
+      }});
+      if (purpose === 'register') { location.href = '/login?verified=1'; return; }
+      K.showMsg('验证成功', true);
+    } catch (err) {
+      K.showMsg(err.message, false);
+    }
+    btn.disabled = false;
+  });
+  document.getElementById('resend').addEventListener('click', async function () {
+    try {
+      var data = await K.api('/api/email/send-code', { method: 'POST', body: {
+        email: document.getElementById('email').value.trim(),
+        purpose: purpose,
+        captcha_token: K.captchaToken(),
+      }});
+      K.showMsg(data.message || '已发送', true);
+    } catch (err) { K.showMsg(err.message, false); }
+  });
+})();
+</script>
+{% endblock %}

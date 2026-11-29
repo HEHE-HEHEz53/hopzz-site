@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}重置密码 · HOPZZ 账户中心{% endblock %}
+{% block content %}
+<section class="panel">
+  <h1>重置密码</h1>
+  <p class="sub">输入邮箱收到的 6 位验证码</p>
+  <form id="f">
+    <label for="email">邮箱</label>
+    <input id="email" type="email" value="{{ email }}" required>
+    <label for="code">验证码</label>
+    <input id="code" type="text" inputmode="numeric" maxlength="6" required>
+    <label for="password">新密码</label>
+    <input id="password" type="password" autocomplete="new-password" required>
+    <button class="primary" type="submit" id="submit">重置密码</button>
+    <div class="msg" id="msg" role="status"></div>
+  </form>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  document.getElementById('f').addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    var btn = document.getElementById('submit');
+    btn.disabled = true;
+    try {
+      await K.api('/api/password/reset', { method: 'POST', body: {
+        email: document.getElementById('email').value.trim(),
+        code: document.getElementById('code').value.trim(),
+        new_password: document.getElementById('password').value,
+      }});
+      location.href = '/login?reset=1';
+    } catch (err) { K.showMsg(err.message, false); btn.disabled = false; }
+  });
+})();
+</script>
+{% endblock %}

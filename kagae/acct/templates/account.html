@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}我的账户 · HOPZZ 账户中心{% endblock %}
+{% block content %}
+<section class="panel">
+  <h1>我的账户</h1>
+  <p class="sub" id="subline">读取中…</p>
+  <dl class="kv">
+    <dt>用户名</dt><dd id="u-name">—</dd>
+    <dt>邮箱</dt><dd id="u-email">—</dd>
+    <dt>邮箱状态</dt><dd id="u-verified">—</dd>
+    <dt>注册时间</dt><dd id="u-created">—</dd>
+  </dl>
+  <div class="sec">
+    <h2>显示名</h2>
+    <form id="f-name">
+      <div class="row">
+        <input id="display_name" type="text" placeholder="显示名" maxlength="40">
+        <button class="ghost" type="submit">保存</button>
+      </div>
+      <div class="msg" id="msg-name" role="status"></div>
+    </form>
+  </div>
+  <div class="sec">
+    <h2>修改密码</h2>
+    <form id="f-pwd">
+      <label for="old_password">原密码</label>
+      <input id="old_password" type="password" autocomplete="current-password" required>
+      <label for="new_password">新密码</label>
+      <input id="new_password" type="password" autocomplete="new-password" required>
+      <button class="primary" type="submit" id="pwd-submit">修改密码</button>
+      <div class="msg" id="msg-pwd" role="status"></div>
+    </form>
+  </div>
+  <div class="sec">
+    <button class="ghost" id="logout" type="button">退出登录</button>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  function msg(id, text, ok) {
+    var box = document.getElementById(id);
+    if (!box) return;
+    box.textContent = text || '';
+    box.className = 'msg ' + (ok ? 'ok' : 'err');
+  }
+  async function load() {
+    try {
+      var data = await K.requireLogin();
+      var a = data.account;
+      document.getElementById('subline').textContent = '@' + a.username;
+      document.getElementById('u-name').textContent = a.display_name || a.username_display;
+      document.getElementById('u-email').textContent = a.email;
+      document.getElementById('u-verified').innerHTML = a.email_verified
+        ? '<span class="badge ok">已验证</span>' : '<span class="badge">未验证</span>';
+      document.getElementById('u-created').textContent = (a.created_at || '').replace(' ', ' · ');
+      document.getElementById('display_name').value = a.display_name || '';
+    } catch (err) { /* redirect 已处理 */ }
+  }
+  document.getElementById('f-name').addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    try {
+      await K.api('/api/me', { method: 'PUT', body: { display_name: document.getElementById('display_name').value.trim() } });
+      msg('msg-name', '已保存', true);
+      load();
+    } catch (err) { msg('msg-name', err.message, false); }
+  });
+  document.getElementById('f-pwd').addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    try {
+      await K.api('/api/me/password', { method: 'PUT', body: {
+        old_password: document.getElementById('old_password').value,
+        new_password: document.getElementById('new_password').value,
+      }});
+      msg('msg-pwd', '密码已修改，请重新登录', true);
+      setTimeout(function () { location.href = '/login'; }, 1200);
+    } catch (err) { msg('msg-pwd', err.message, false); }
+  });
+  document.getElementById('logout').addEventListener('click', async function () {
+    try { await K.api('/api/logout', { method: 'POST' }); } catch (e) {}
+    location.href = '/login';
+  });
+  load();
+})();
+</script>
+{% endblock %}

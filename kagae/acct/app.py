@@ -6,7 +6,14 @@ from flask import redirect
 from shared import config
 from shared.service import make_app
 
+from . import helpers as hp
+from .routes_auth import bp as auth_bp
+from .routes_sso import bp as sso_bp
+
 app = make_app("acct", db_path=config.ACCT_DB, static_folder="static", template_folder="templates")
+app.register_blueprint(auth_bp)
+app.register_blueprint(sso_bp)
+app.teardown_appcontext(hp.close_db)
 
 
 @app.get("/")

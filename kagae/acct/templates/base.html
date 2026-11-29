@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}HOPZZ 账户中心{% endblock %}</title>
+<link rel="stylesheet" href="/static/auth.css">
+<meta name="robots" content="noindex">
+</head>
+<body>
+  <main class="shell">
+    <header class="top">
+      <a class="brand" href="/">HOPZZ<span class="dot">·</span>ACCT</a>
+      <span class="ver">账户安全中心</span>
+    </header>
+    {% block content %}{% endblock %}
+    <footer class="foot">
+      <span>acct.hopzz.top</span>
+      <span>© 2026 HOPZZ</span>
+    </footer>
+  </main>
+  <script src="/static/auth.js" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
