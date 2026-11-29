@@ -1,6 +1,7 @@
 """对话管道：敏感词 → 本地知识 → 外部模型 → 兜底 → 记录用量/计费。"""
 from __future__ import annotations
 
+import json
 import math
 import re
 import time
@@ -85,6 +86,13 @@ def call_external(model: dict, provider: dict, messages: list[dict], system_prom
         "top_p": model["top_p"],
         "max_tokens": model["max_tokens"],
     }
+    try:
+        bias = json.loads(model.get("logit_bias") or "{}")
+        if isinstance(bias, dict) and bias:
+            payload["logit_bias"] = {str(k): int(v) for k, v in bias.items()
+                                     if str(k).lstrip("-").isdigit() and -100 <= int(v) <= 100}
+    except (ValueError, TypeError):
+        pass
     resp = requests.post(
         url,
         json=payload,

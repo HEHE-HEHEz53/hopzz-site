@@ -15,21 +15,27 @@ class ModelError(RuntimeError):
 
 
 def chat(provider: dict, model_name: str, messages: list[dict[str, Any]],
-         temperature: float = 0.3, max_tokens: int = 800) -> str:
+         temperature: float = 0.3, max_tokens: int = 800,
+         top_p: float | None = None, logit_bias: dict | None = None) -> str:
     """provider = {base_url, api_key, timeout_seconds}"""
     if not provider or not provider.get("base_url") or not provider.get("api_key"):
         raise ModelError("没有可用的供应商配置")
     url = provider["base_url"].rstrip("/") + "/chat/completions"
     timeout = min(int(provider.get("timeout_seconds") or 30), config.EXTERNAL_TIMEOUT_SECONDS, 60)
+    payload = {
+        "model": model_name,
+        "messages": messages,
+        "temperature": temperature,
+        "max_tokens": max_tokens,
+    }
+    if top_p is not None:
+        payload["top_p"] = top_p
+    if logit_bias:
+        payload["logit_bias"] = logit_bias
     try:
         resp = requests.post(
             url,
-            json={
-                "model": model_name,
-                "messages": messages,
-                "temperature": temperature,
-                "max_tokens": max_tokens,
-            },
+            json=payload,
             headers={"Authorization": "Bearer " + provider["api_key"], "Content-Type": "application/json"},
             timeout=timeout,
         )
