@@ -1,6 +1,7 @@
 """OpenAI 兼容网关 /v1/*。"""
 from __future__ import annotations
 
+import json
 import time
 import uuid
 
@@ -51,6 +52,47 @@ def _oai_response(model_name: str, text: str, input_tokens: int, output_tokens: 
     })
 
 
+def _reply(model_name, text, input_tokens, output_tokens, source, request_id, want_stream):
+    if want_stream:
+        return _sse_response(model_name, text, input_tokens, output_tokens, source, request_id)
+    return _oai_response(model_name, text, input_tokens, output_tokens, source, request_id)
+
+
+def _sse_response(model_name, text, input_tokens, output_tokens, source, request_id):
+    """把完整回复切块，按 OpenAI SSE 格式吐出（兼容 stream=true 的客户端）。"""
+    from flask import Response
+
+    created = int(time.time())
+    pieces = []
+    step = 6
+    for i in range(0, len(text), step):
+        pieces.append(text[i:i + step])
+    if not pieces:
+        pieces = [""]
+
+    def gen():
+        base = {"id": request_id, "object": "chat.completion.chunk", "created": created,
+                "model": model_name}
+        first = dict(base)
+        first["choices"] = [{"index": 0, "delta": {"role": "assistant", "content": ""}, "finish_reason": None}]
+        yield "data: " + json.dumps(first, ensure_ascii=False) + "\n\n"
+        for piece in pieces:
+            chunk = dict(base)
+            chunk["choices"] = [{"index": 0, "delta": {"content": piece}, "finish_reason": None}]
+            yield "data: " + json.dumps(chunk, ensure_ascii=False) + "\n\n"
+        last = dict(base)
+        last["choices"] = [{"index": 0, "delta": {}, "finish_reason": "stop"}]
+        last["usage"] = {"prompt_tokens": input_tokens, "completion_tokens": output_tokens,
+                         "total_tokens": input_tokens + output_tokens}
+        last["kagae"] = {"source": source}
+        yield "data: " + json.dumps(last, ensure_ascii=False) + "\n\n"
+        yield "data: [DONE]\n\n"
+
+    return Response(gen(), mimetype="text/event-stream",
+                    headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no",
+                             "Connection": "keep-alive"})
+
+
 @bp.post("/v1/chat/completions")
 def chat_completions():
     key, err = hp.key_from_request()
@@ -62,8 +104,9 @@ def chat_completions():
     messages = body.get("messages")
     if not model_name or not isinstance(messages, list) or not messages:
         return jsonify({"error": {"message": "model 与 messages 必填", "type": "invalid_request"}}), 400
-    if body.get("stream"):
-        return jsonify({"error": {"message": "暂不支持流式，stream 请传 false", "type": "invalid_request"}}), 400
+    want_stream = bool(body.get("stream"))
+    if body.get("stream_options"):
+        want_stream = True
 
     account = hp.acct_account(key["account_id"])
     if not account or account.get("status") != "active":
@@ -90,7 +133,7 @@ def chat_completions():
         db.execute(hp.conn(),
                    "INSERT INTO request_blocks(source, account_id, model_name, reason) VALUES ('b',?,?,?)",
                    (key["account_id"], model_name, "sensitive"))
-        return _oai_response(model_name, defense.get("defense_response") or "通讯已切断。", 0, 0, "blocked", request_id)
+        return _reply(model_name, defense.get("defense_response") or "通讯已切断。", 0, 0, "blocked", request_id, want_stream)
 
     # 2) 免费额度 → 超额后用一人付权益（付费模式）
     plan = hp.current_plan(key["developer_id"])
@@ -161,7 +204,7 @@ def chat_completions():
         from .routes_billing import record_usage
 
         record_usage(key["developer_id"], int(input_tokens + output_tokens), request_id, model_name)
-    return _oai_response(model_name, text, input_tokens, output_tokens, source, request_id)
+    return _reply(model_name, text, input_tokens, output_tokens, source, request_id, want_stream)
 
 
 @bp.post("/v1/responses")
@@ -176,6 +219,7 @@ def responses_api():
     if not model_name:
         return jsonify({"error": {"message": "model 必填", "type": "invalid_request"}}), 400
 
+    want_stream = bool(body.get("stream"))
     raw_input = body.get("input")
     messages = []
     if isinstance(raw_input, list):
@@ -209,7 +253,7 @@ def responses_api():
         pipeline.record_request(request_id=request_id, developer_id=key["developer_id"],
                                 account_id=key["account_id"], key_id=key["id"], model_name=model_name,
                                 source="b", status="blocked")
-        return _responses_payload(request_id, model_name, text, 0, 0, "blocked")
+        return _responses_reply(request_id, model_name, text, 0, 0, "blocked", want_stream)
 
     plan = hp.current_plan(key["developer_id"])
     used = pipeline.monthly_tokens(key["developer_id"])
@@ -256,7 +300,48 @@ def responses_api():
         from .routes_billing import record_usage
 
         record_usage(key["developer_id"], int(input_tokens + output_tokens), request_id, model_name)
-    return _responses_payload(request_id, model_name, text, input_tokens, output_tokens, source)
+    return _responses_reply(request_id, model_name, text, input_tokens, output_tokens, source, want_stream)
+
+
+def _responses_reply(resp_id, model_name, text, input_tokens, output_tokens, source, want_stream):
+    if not want_stream:
+        return _responses_payload(resp_id, model_name, text, input_tokens, output_tokens, source)
+    from flask import Response
+    import time as _time
+
+    created = int(_time.time())
+    full = {
+        "id": resp_id,
+        "object": "response",
+        "created_at": created,
+        "model": model_name,
+        "status": "completed",
+        "output": [{
+            "type": "message",
+            "id": "msg_" + resp_id[5:],
+            "role": "assistant",
+            "status": "completed",
+            "content": [{"type": "output_text", "text": text, "annotations": []}],
+        }],
+        "output_text": text,
+        "usage": {"input_tokens": input_tokens, "output_tokens": output_tokens,
+                  "total_tokens": input_tokens + output_tokens},
+        "kagae": {"source": source},
+    }
+
+    def gen():
+        step = 6
+        for i in range(0, len(text), step):
+            piece = text[i:i + step]
+            payload = {"type": "response.output_text.delta", "delta": piece,
+                       "item_id": "msg_" + resp_id[5:], "output_index": 0, "content_index": 0}
+            yield "event: response.output_text.delta\ndata: " + json.dumps(payload, ensure_ascii=False) + "\n\n"
+        done = {"type": "response.completed", "response": full}
+        yield "event: response.completed\ndata: " + json.dumps(done, ensure_ascii=False) + "\n\n"
+
+    return Response(gen(), mimetype="text/event-stream",
+                    headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no",
+                             "Connection": "keep-alive"})
 
 
 def _responses_payload(resp_id: str, model_name: str, text: str, input_tokens: int, output_tokens: int, source: str):
