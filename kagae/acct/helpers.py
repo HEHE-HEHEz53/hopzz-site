@@ -167,17 +167,19 @@ def hourly_count(email_normalized: str) -> int:
     )["n"]
 
 
-def issue_code(email_normalized: str, purpose: str, account_id: int | None, ip: str) -> tuple[str, str]:
-    """写验证码记录并返回 (code_hash, expire_at)；调用方负责发信。"""
+def issue_code(email_normalized: str, purpose: str, account_id: int | None, ip: str) -> tuple[str, str, str]:
+    """写验证码 + 魔法链接令牌，返回 (code, token, expire_at)；调用方负责发信。"""
     code = security.new_verify_code()
+    token = security.new_token(24)
     expires = now() + timedelta(seconds=config.VERIFY_CODE_TTL_SECONDS)
     db.execute(
         conn(),
-        "INSERT INTO email_verifications(account_id, email_normalized, purpose, code_hash, expires_at, ip)"
-        " VALUES (?,?,?,?,?,?)",
-        (account_id, email_normalized, purpose, security.hash_token(code), fmt(expires), ip),
+        "INSERT INTO email_verifications(account_id, email_normalized, purpose, code_hash, token_hash, expires_at, ip)"
+        " VALUES (?,?,?,?,?,?,?)",
+        (account_id, email_normalized, purpose, security.hash_token(code),
+         security.hash_token(token), fmt(expires), ip),
     )
-    return code, fmt(expires)
+    return code, token, fmt(expires)
 
 
 def consume_code(email_normalized: str, purpose: str, code: str) -> bool:
@@ -186,10 +188,33 @@ def consume_code(email_normalized: str, purpose: str, code: str) -> bool:
         return False
     if row["expires_at"] < fmt(now()):
         return False
-    if not security.hash_token(code) == row["code_hash"]:
+    if not row["code_hash"] or not security.hash_token(code) == row["code_hash"]:
         return False
     db.execute(conn(), "UPDATE email_verifications SET used_at = ? WHERE id = ?", (fmt(now()), row["id"]))
     return True
+
+
+def verification_by_token(token: str, purpose: str = ""):
+    """按魔法链接令牌找未使用的验证记录。"""
+    token_hash = security.hash_token(token or "")
+    sql = "SELECT * FROM email_verifications WHERE token_hash = ? AND used_at IS NULL"
+    params: list = [token_hash]
+    if purpose:
+        sql += " AND purpose = ?"
+        params.append(purpose)
+    sql += " ORDER BY id DESC LIMIT 1"
+    row = db.fetch_one(conn(), sql, params)
+    if not row or row["expires_at"] < fmt(now()):
+        return None
+    return row
+
+
+def consume_token(token: str, purpose: str = "") -> dict | None:
+    row = verification_by_token(token, purpose)
+    if not row:
+        return None
+    db.execute(conn(), "UPDATE email_verifications SET used_at = ? WHERE id = ?", (fmt(now()), row["id"]))
+    return dict(row)
 
 
 # ---------------------------------------------------------------- 工具

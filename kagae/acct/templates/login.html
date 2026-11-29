@@ -36,6 +36,13 @@
       }});
       location.href = next || '/account';
     } catch (err) {
+      if (err.data && err.data.verify_required) {
+        K.showMsg('账号还没完成邮箱验证，正在跳转…', false);
+        setTimeout(function () {
+          location.href = '/verify?email=' + encodeURIComponent(err.data.email || '') + '&purpose=register';
+        }, 700);
+        return;
+      }
       K.showMsg(err.message, false);
       btn.disabled = false;
     }

@@ -3,14 +3,14 @@
 {% block content %}
 <section class="panel">
   <h1>验证邮箱</h1>
-  <p class="sub">6 位验证码，10 分钟内有效</p>
+  <p class="sub">完成验证后账号才会正式生效。可以输入邮件里的 6 位验证码，或直接点开邮件里的验证链接。</p>
   <form id="f">
     <label for="email">邮箱</label>
     <input id="email" type="email" value="{{ email }}" required>
     <label for="code">验证码</label>
-    <input id="code" type="text" inputmode="numeric" maxlength="6" required>
+    <input id="code" type="text" inputmode="numeric" maxlength="6" placeholder="6 位验证码">
     <div id="captcha"></div>
-    <button class="primary" type="submit" id="submit">验证</button>
+    <button class="primary" type="submit" id="submit">验证并激活账号</button>
     <div class="row" style="margin-top:10px">
       <button class="ghost" type="button" id="resend">重新发送</button>
     </div>
@@ -22,33 +22,55 @@
 <script>
 (function () {
   var purpose = {{ purpose|tojson }};
+  var token = new URLSearchParams(location.search).get('token') || '';
+
+  async function activateByToken() {
+    if (!token) return;
+    K.showMsg('正在通过链接验证…', true);
+    try {
+      await K.api('/api/email/verify-token', { method: 'POST', body: { token: token, purpose: purpose } });
+      if (purpose === 'register') {
+        K.showMsg('邮箱已验证，正在跳转登录…', true);
+        setTimeout(function () { location.href = '/login?verified=1'; }, 800);
+      } else {
+        K.showMsg('验证通过', true);
+      }
+    } catch (err) {
+      K.showMsg(err.message, false);
+    }
+  }
+
   document.getElementById('f').addEventListener('submit', async function (ev) {
     ev.preventDefault();
     var btn = document.getElementById('submit');
     btn.disabled = true;
+    var code = document.getElementById('code').value.trim();
+    if (!/^\d{6}$/.test(code)) {
+      K.showMsg('请输入 6 位验证码，或直接点邮件里的链接', false);
+      btn.disabled = false;
+      return;
+    }
     try {
       await K.api('/api/email/verify', { method: 'POST', body: {
-        email: document.getElementById('email').value.trim(),
-        code: document.getElementById('code').value.trim(),
-        purpose: purpose,
+        email: document.getElementById('email').value.trim(), code: code, purpose: purpose,
       }});
       if (purpose === 'register') { location.href = '/login?verified=1'; return; }
       K.showMsg('验证成功', true);
-    } catch (err) {
-      K.showMsg(err.message, false);
-    }
+    } catch (err) { K.showMsg(err.message, false); }
     btn.disabled = false;
   });
+
   document.getElementById('resend').addEventListener('click', async function () {
     try {
       var data = await K.api('/api/email/send-code', { method: 'POST', body: {
-        email: document.getElementById('email').value.trim(),
-        purpose: purpose,
+        email: document.getElementById('email').value.trim(), purpose: purpose,
         captcha_token: K.captchaToken(),
       }});
       K.showMsg(data.message || '已发送', true);
     } catch (err) { K.showMsg(err.message, false); }
   });
+
+  activateByToken();
 })();
 </script>
 {% endblock %}

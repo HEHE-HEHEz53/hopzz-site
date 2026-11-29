@@ -102,11 +102,12 @@ def api_register():
     audit.write(c, actor_type="account", actor_id=account_id, action="account.register",
                 target_type="account", target_id=account_id, ip=ip, detail={"username": username.lower()})
 
-    code, _ = hp.issue_code(email, "register", account_id, ip)
-    sent = mailer.send(email, "register", code=code)
+    code, token, _ = hp.issue_code(email, "register", account_id, ip)
+    link = config.SITE_ACCT + "/verify?token=" + token + "&purpose=register"
+    sent = mailer.send(email, "register", code=code, link=link)
     hp.record_attempt(username.lower(), ip, True)
     return jsonify({"ok": True, "verify_required": True, "email": email, "mail_sent": sent,
-                    "message": "注册成功，验证码已发送（log 模式下写在 logs/mail.log）"})
+                    "message": "注册信息已保存，完成邮箱验证后账号才会正式生效"})
 
 
 # ---------------------------------------------------------------- 验证码/邮箱
@@ -143,10 +144,14 @@ def api_send_code():
     if hp.hourly_count(email) >= config.VERIFY_CODE_HOURLY_LIMIT:
         return utils.error("该邮箱发送次数过多，请稍后再试", 429)
 
-    code, _ = hp.issue_code(email, purpose, account["id"] if account else None, ip)
-    sent = mailer.send(email, purpose, code=code)
+    code, token, _ = hp.issue_code(email, purpose, account["id"] if account else None, ip)
+    if purpose == "reset_password":
+        link = config.SITE_ACCT + "/reset?token=" + token + "&purpose=reset_password"
+    else:
+        link = config.SITE_ACCT + "/verify?token=" + token + "&purpose=" + purpose
+    sent = mailer.send(email, purpose, code=code, link=link)
     return jsonify({"ok": True, "cooldown": config.VERIFY_CODE_COOLDOWN_SECONDS,
-                    "mail_sent": sent, "message": "验证码已发送"})
+                    "mail_sent": sent, "message": "验证码与验证链接已发送"})
 
 
 @bp.post("/api/email/verify")
@@ -188,6 +193,33 @@ def api_email_verify():
     return jsonify({"ok": True, "message": "验证成功"})
 
 
+@bp.post("/api/email/verify-token")
+def api_email_verify_token():
+    """魔法链接：点开邮件里的链接即可完成验证。"""
+    if not hp.origin_ok():
+        return utils.error("非法来源", 403)
+    body = utils.json_body()
+    token = str(body.get("token") or "").strip()
+    purpose = str(body.get("purpose") or "register")
+    row = hp.consume_token(token, purpose)
+    if not row:
+        return utils.error("链接无效或已过期，请重新发送", 400)
+
+    c = hp.conn()
+    if purpose == "register":
+        account = db.fetch_one(c, "SELECT * FROM accounts WHERE email_normalized = ?", (row["email_normalized"],))
+        if not account:
+            return utils.error("账户不存在", 404)
+        db.execute(c, "UPDATE accounts SET email_verified = 1, updated_at = ? WHERE id = ?",
+                   (hp.fmt(hp.now()), account["id"]))
+        audit.write(c, actor_type="account", actor_id=account["id"], action="account.email_verified",
+                    target_type="account", target_id=account["id"], ip=utils.client_ip())
+        return jsonify({"ok": True, "message": "邮箱已验证，可以登录了"})
+
+    return jsonify({"ok": True, "email": row["email_normalized"], "purpose": purpose,
+                    "message": "验证通过"})
+
+
 # ---------------------------------------------------------------- 登录/退出
 
 @bp.post("/api/login")
@@ -225,6 +257,16 @@ def api_login():
     if row["status"] == "deleted":
         hp.record_attempt(identifier, ip, False)
         return utils.error("账户不存在", 403)
+
+    # 邮箱没验证 = 注册未完成，不允许登录
+    if not row["email_verified"]:
+        hp.record_attempt(identifier, ip, False)
+        return jsonify({
+            "ok": False,
+            "error": "请先完成邮箱验证，账号才会正式生效",
+            "verify_required": True,
+            "email": row["email_normalized"],
+        }), 403
 
     hp.record_attempt(identifier, ip, True)
     token, expires_at = hp.create_session(row["id"], ip, request.headers.get("User-Agent", ""))
@@ -313,9 +355,10 @@ def api_forgot():
     wait = hp.cooldown_remaining(email, "reset_password")
     if wait > 0:
         return utils.error("请 " + str(wait) + " 秒后再试", 429)
-    code, _ = hp.issue_code(email, "reset_password", account["id"], ip)
-    mailer.send(email, "reset_password", code=code)
-    return jsonify({"ok": True, "message": "如果该邮箱存在，验证码已发送"})
+    code, token, _ = hp.issue_code(email, "reset_password", account["id"], ip)
+    link = config.SITE_ACCT + "/reset?token=" + token + "&purpose=reset_password"
+    mailer.send(email, "reset_password", code=code, link=link)
+    return jsonify({"ok": True, "message": "如果该邮箱存在，验证码与重置链接已发送"})
 
 
 @bp.post("/api/password/reset")
@@ -325,10 +368,16 @@ def api_reset():
     body = utils.json_body()
     email = utils.normalize_email(str(body.get("email", "")))
     code = str(body.get("code", "")).strip()
+    token = str(body.get("token", "")).strip()
     new = str(body.get("new_password", ""))
     if len(new) < 8 or not re.search(r"[A-Za-z]", new) or not re.search(r"\d", new):
         return utils.error(PASSWORD_RULE, 400)
-    if not hp.consume_code(email, "reset_password", code):
+    if token:
+        row = hp.consume_token(token, "reset_password")
+        if not row:
+            return utils.error("链接无效或已过期，请重新申请", 400)
+        email = row["email_normalized"]
+    elif not hp.consume_code(email, "reset_password", code):
         return utils.error("验证码错误或已过期", 400)
     c = hp.conn()
     account = db.fetch_one(c, "SELECT * FROM accounts WHERE email_normalized = ?", (email,))

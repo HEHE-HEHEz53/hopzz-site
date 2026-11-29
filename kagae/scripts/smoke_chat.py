@@ -75,7 +75,7 @@ def main() -> int:
     print("== 聊天站 SSO ==")
     s.headers["Origin"] = MAIN
     r = s.get(MAIN + "/chat/", allow_redirects=True)
-    check("SSO 后进入聊天页", r.status_code == 200 and "Kagae · 花芽江" in r.text, f"status={r.status_code}")
+    check("SSO 后进入聊天页", r.status_code == 200 and "kagae-0145" in r.text, f"status={r.status_code}")
     check("拿到聊天 Cookie", "kagae_chat_session" in s.cookies)
 
     r = s.get(MAIN + "/chat/api/me")

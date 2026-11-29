@@ -19,6 +19,10 @@
 {% block scripts %}
 <script>
 (function () {
+  var token = new URLSearchParams(location.search).get('token') || '';
+  if (token) {
+    document.getElementById('code').placeholder = '已通过邮件链接进入，无需填验证码';
+  }
   document.getElementById('f').addEventListener('submit', async function (ev) {
     ev.preventDefault();
     var btn = document.getElementById('submit');
@@ -27,6 +31,7 @@
       await K.api('/api/password/reset', { method: 'POST', body: {
         email: document.getElementById('email').value.trim(),
         code: document.getElementById('code').value.trim(),
+        token: token,
         new_password: document.getElementById('password').value,
       }});
       location.href = '/login?reset=1';

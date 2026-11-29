@@ -25,7 +25,10 @@
     var data = {};
     try { data = await res.json(); } catch (e) { data = {}; }
     if (!res.ok || data.ok === false) {
-      throw new Error(data.error || ('HTTP ' + res.status));
+      var err = new Error(data.error || ('HTTP ' + res.status));
+      err.data = data;
+      err.status = res.status;
+      throw err;
     }
     return data;
   }

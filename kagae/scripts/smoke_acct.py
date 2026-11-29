@@ -43,6 +43,18 @@ def last_code(email: str, purpose: str) -> str:
     return code
 
 
+def last_link(email: str, purpose: str) -> str:
+    if not MAIL_LOG.exists():
+        return ""
+    link = ""
+    for line in MAIL_LOG.read_text(encoding="utf-8").splitlines():
+        if f"to={email}" in line and f"purpose={purpose}" in line and "link=" in line:
+            matched = re.search(r"link=(\S+)", line)
+            if matched:
+                link = matched.group(1)
+    return link
+
+
 def main() -> int:
     suffix = uuid.uuid4().hex[:8]
     username = f"tester{suffix}"
@@ -61,13 +73,29 @@ def main() -> int:
     r = s.post(f"{BASE}/api/register", json={"username": username, "email": email, "password": password})
     data = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
     check("注册成功", r.status_code == 200 and data.get("ok") is True, f"→ {data.get('error', '')}")
+    check("注册需验证邮箱", data.get("verify_required") is True)
     code = last_code(email, "register")
     check("验证码已写入 mail.log", bool(code), f"code={code}")
+
+    print("== 未验证不能登录 ==")
+    r = s.post(f"{BASE}/api/login", json={"identifier": username, "password": password})
+    check("验证前登录被拒", r.status_code == 403 and r.json().get("verify_required") is True, f"→ {r.text[:80]}")
 
     print("== 邮箱验证 ==")
     r = s.post(f"{BASE}/api/email/verify", json={"email": email, "code": code, "purpose": "register"})
     data = r.json()
     check("验证通过", r.status_code == 200 and data.get("ok") is True, f"→ {data.get('error', '')}")
+
+    print("== 魔法链接验证（第二个账号）==")
+    token_email = f"link{suffix}@example.com"
+    s.post(f"{BASE}/api/register", json={"username": f"link{suffix}", "email": token_email, "password": password})
+    link = last_link(token_email, "register")
+    check("邮件含验证链接", bool(link), f"→ {link[:60]}")
+    token = re.search(r"token=([A-Za-z0-9_\-]+)", link).group(1) if link else ""
+    r = s.post(f"{BASE}/api/email/verify-token", json={"token": token, "purpose": "register"})
+    check("链接验证通过", r.status_code == 200 and r.json().get("ok") is True, f"→ {r.text[:80]}")
+    r = s.post(f"{BASE}/api/login", json={"identifier": f"link{suffix}", "password": password})
+    check("链接验证后可登录", r.status_code == 200 and r.json().get("ok") is True)
 
     print("== 登录 ==")
     r = s.post(f"{BASE}/api/login", json={"identifier": username, "password": password})
