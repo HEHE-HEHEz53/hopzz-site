@@ -65,6 +65,14 @@ PORT_HOME = env_int("KAGAE_PORT_HOME", 8005)
 SITE_MAIN = env("KAGAE_SITE_MAIN", "https://kagae.hopzz.top")
 SITE_ACCT = env("KAGAE_SITE_ACCT", "https://acct.hopzz.top")
 
+# 内部只读接口（服务间调用）令牌；默认由 SECRET_KEY 派生
+INTERNAL_TOKEN = env("KAGAE_INTERNAL_TOKEN", "")
+# 内网服务地址
+URL_ACCT = env("KAGAE_URL_ACCT", "http://127.0.0.1:8001")
+URL_ADMIN = env("KAGAE_URL_ADMIN", "http://127.0.0.1:8002")
+URL_GATEWAY = env("KAGAE_URL_GATEWAY", "http://127.0.0.1:8003")
+URL_CHAT = env("KAGAE_URL_CHAT", "http://127.0.0.1:8004")
+
 # ---------------------------------------------------------------- 安全
 
 SECRET_KEY = env("KAGAE_SECRET_KEY", "")
@@ -113,4 +121,7 @@ DEFAULT_DEFENSE_RESPONSE = env(
     "[kagae-0145]：安全协议启动。通讯已切断。",
 )
 MAX_CONTEXT_MESSAGES = env_int("KAGAE_MAX_CONTEXT_MESSAGES", 20)
+if not INTERNAL_TOKEN:
+    import hashlib as _hashlib
+    INTERNAL_TOKEN = _hashlib.sha256(SECRET_KEY.encode()).hexdigest()[:32]
 EXTERNAL_TIMEOUT_SECONDS = env_int("KAGAE_EXTERNAL_TIMEOUT", 30)

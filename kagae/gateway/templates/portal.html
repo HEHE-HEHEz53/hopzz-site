@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kagae 开放平台</title>
+<link rel="stylesheet" href="/static/gw/portal.css">
+<meta name="robots" content="noindex">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">KAGAE<span>· API</span></div>
+    <div class="who" id="who"></div>
+  </header>
+  <main class="wrap">
+    <nav class="tabs" id="tabs">
+      <button class="active" data-tab="overview">概览</button>
+      <button data-tab="keys">API Key</button>
+      <button data-tab="usage">用量</button>
+      <button data-tab="docs">接入文档</button>
+      <button data-tab="billing">账单</button>
+    </nav>
+    <section id="view" class="view"><p class="dim">读取中…</p></section>
+  </main>
+  <div class="toast" id="toast"></div>
+  <script src="/static/gw/portal.js"></script>
+</body>
+</html>

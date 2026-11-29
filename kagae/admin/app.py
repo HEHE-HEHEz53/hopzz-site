@@ -8,6 +8,7 @@ from shared.service import make_app
 
 from . import helpers as hp
 from .routes_admin import bp as admin_bp
+from .routes_internal import bp as internal_bp
 
 app = make_app(
     "admin",
@@ -17,6 +18,7 @@ app = make_app(
     static_url_path="/admin/static",
 )
 app.register_blueprint(admin_bp)
+app.register_blueprint(internal_bp)
 app.teardown_appcontext(hp.close_db)
 
 with app.app_context():

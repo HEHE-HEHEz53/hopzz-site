@@ -6,7 +6,25 @@ from flask import jsonify
 from shared import config
 from shared.service import make_app
 
-app = make_app("gateway", db_path=config.GATEWAY_DB, static_folder="static", template_folder="templates")
+from . import helpers as gw
+from .routes_portal import bp as portal_bp
+from .routes_v1 import bp as v1_bp
+
+app = make_app(
+    "gateway",
+    db_path=config.GATEWAY_DB,
+    static_folder="static",
+    template_folder="templates",
+    static_url_path="/static/gw",
+)
+app.register_blueprint(portal_bp)
+app.register_blueprint(v1_bp)
+app.teardown_appcontext(gw.close_db)
+
+
+@app.get("/")
+def index():
+    return jsonify({"ok": True, "service": "gateway", "hint": "门户 /api，网关 /v1"})
 
 
 @app.get("/v1/health")

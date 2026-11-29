@@ -1,0 +1,205 @@
+"""OpenAI 兼容网关 /v1/*。"""
+from __future__ import annotations
+
+import time
+import uuid
+
+from flask import Blueprint, jsonify, request
+
+from shared import db
+
+from . import helpers as hp
+from . import pipeline
+
+bp = Blueprint("v1", __name__)
+
+_catalog = {"at": 0.0, "data": {"items": []}}
+_sensitive = {"at": 0.0, "data": {"words": [], "version": 0, "defense_response": ""}}
+
+
+def _refresh(store: dict, loader, ttl: float = 5.0):
+    if time.time() - store["at"] > ttl:
+        store["data"] = loader()
+        store["at"] = time.time()
+    return store["data"]
+
+
+def catalog() -> dict:
+    return _refresh(_catalog, lambda: hp.admin_models("b"))
+
+
+def sensitive() -> dict:
+    return _refresh(_sensitive, hp.admin_sensitive, ttl=2.0)
+
+
+def _oai_response(model_name: str, text: str, input_tokens: int, output_tokens: int, source: str, request_id: str):
+    return jsonify({
+        "id": request_id,
+        "object": "chat.completion",
+        "created": int(time.time()),
+        "model": model_name,
+        "choices": [{
+            "index": 0,
+            "message": {"role": "assistant", "content": text},
+            "finish_reason": "stop",
+        }],
+        "usage": {
+            "prompt_tokens": input_tokens,
+            "completion_tokens": output_tokens,
+            "total_tokens": input_tokens + output_tokens,
+        },
+        "kagae": {"source": source},
+    })
+
+
+@bp.post("/v1/chat/completions")
+def chat_completions():
+    key, err = hp.key_from_request()
+    if not key:
+        return jsonify({"error": {"message": err, "type": "auth_error"}}), 401
+
+    body = request.get_json(silent=True) or {}
+    model_name = str(body.get("model") or "").strip()
+    messages = body.get("messages")
+    if not model_name or not isinstance(messages, list) or not messages:
+        return jsonify({"error": {"message": "model 与 messages 必填", "type": "invalid_request"}}), 400
+    if body.get("stream"):
+        return jsonify({"error": {"message": "暂不支持流式，stream 请传 false", "type": "invalid_request"}}), 400
+
+    account = hp.acct_account(key["account_id"])
+    if not account or account.get("status") != "active":
+        return jsonify({"error": {"message": "账户不可用", "type": "account_error"}}), 403
+
+    model = next((m for m in catalog()["items"] if m["name"] == model_name), None)
+    if not model:
+        return jsonify({"error": {"message": "模型不存在或未开放", "type": "model_error"}}), 404
+
+    request_id = "req_" + uuid.uuid4().hex
+    user_text = ""
+    for message in reversed(messages):
+        if message.get("role") == "user":
+            user_text = str(message.get("content") or "")
+            break
+
+    # 1) 敏感词硬拦截
+    defense = sensitive()
+    hit = pipeline.hit_sensitive(user_text, defense.get("words", []))
+    if hit:
+        pipeline.record_request(request_id=request_id, developer_id=key["developer_id"],
+                                account_id=key["account_id"], key_id=key["id"], model_name=model_name,
+                                source="b", status="blocked")
+        db.execute(hp.conn(),
+                   "INSERT INTO request_blocks(source, account_id, model_name, reason) VALUES ('b',?,?,?)",
+                   (key["account_id"], model_name, "sensitive"))
+        return _oai_response(model_name, defense.get("defense_response") or "通讯已切断。", 0, 0, "blocked", request_id)
+
+    # 2) 配额 / 余额
+    plan = hp.current_plan(key["developer_id"])
+    used = pipeline.monthly_tokens(key["developer_id"])
+    quota = int(plan.get("quota_tokens_per_month") or 0) if plan else 0
+    over_quota = quota > 0 and used >= quota
+    if over_quota and hp.balance_of(key["developer_id"]) <= 0:
+        return jsonify({"error": {"message": "本月免费额度已用完，请充值", "type": "quota_exceeded"}}), 429
+
+    # 3) 本地知识库
+    local_reply = ""
+    if model.get("knowledge_enabled"):
+        items = hp.admin_knowledge(model.get("id"))
+        local_reply = pipeline.local_knowledge_reply(user_text, items)
+
+    # 4) 外部模型
+    detail = hp.admin_model(model_name)
+    text = ""
+    source = "fallback"
+    input_tokens = pipeline.estimate_tokens(user_text)
+    output_tokens = 0
+    latency = 0
+    if local_reply:
+        text, source = local_reply, "local_kb"
+    elif detail and detail.get("provider") and detail["provider"].get("enabled"):
+        try:
+            text, input_tokens, output_tokens, latency = pipeline.call_external(
+                detail["model"], detail["provider"], messages,
+                detail.get("system_prompt") or "",
+            )
+            source = "external"
+        except Exception:
+            text = ""
+
+    if not text:
+        detail = detail or {}
+        text = detail.get("defense_response") or "通讯中断，请稍后再试。"
+        source = "fallback"
+        output_tokens = pipeline.estimate_tokens(text)
+
+    # 5) 计费（超出免费额度才扣）
+    if over_quota:
+        cents = pipeline.price_cents(model, input_tokens, output_tokens)
+        if cents > 0:
+            pipeline.charge(key["developer_id"], cents)
+
+    pipeline.record_request(request_id=request_id, developer_id=key["developer_id"], account_id=key["account_id"],
+                            key_id=key["id"], model_name=model_name, source="b",
+                            status="ok" if source != "fallback" else "error",
+                            input_tokens=input_tokens, output_tokens=output_tokens, latency_ms=int(latency))
+    return _oai_response(model_name, text, input_tokens, output_tokens, source, request_id)
+
+
+@bp.get("/v1/models")
+def models():
+    key, err = hp.key_from_request()
+    if not key:
+        return jsonify({"error": {"message": err, "type": "auth_error"}}), 401
+    data = catalog()
+    return jsonify({
+        "object": "list",
+        "data": [{
+            "id": m["name"],
+            "object": "model",
+            "created": 0,
+            "owned_by": "kagae",
+            "display_name": m["display_name"],
+        } for m in data.get("items", [])],
+    })
+
+
+@bp.get("/v1/models/<name>")
+def model_one(name: str):
+    key, err = hp.key_from_request()
+    if not key:
+        return jsonify({"error": {"message": err, "type": "auth_error"}}), 401
+    model = next((m for m in catalog()["items"] if m["name"] == name), None)
+    if not model:
+        return jsonify({"error": {"message": "模型不存在", "type": "model_error"}}), 404
+    return jsonify({"id": model["name"], "object": "model", "owned_by": "kagae",
+                    "display_name": model["display_name"], "context_window": model["context_window"]})
+
+
+@bp.get("/v1/usage")
+def usage():
+    key, err = hp.key_from_request()
+    if not key:
+        return jsonify({"error": {"message": err, "type": "auth_error"}}), 401
+    month = hp.now().strftime("%Y-%m")
+    row = db.fetch_one(
+        hp.conn(),
+        "SELECT COALESCE(SUM(request_count),0) AS requests, COALESCE(SUM(input_tokens),0) AS input_tokens,"
+        " COALESCE(SUM(output_tokens),0) AS output_tokens, COALESCE(SUM(blocked_count),0) AS blocked"
+        " FROM usage_daily WHERE api_key_id = ? AND date LIKE ?",
+        (key["id"], month + "%"),
+    )
+    plan = hp.current_plan(key["developer_id"])
+    return jsonify({
+        "ok": True,
+        "requests": row["requests"],
+        "input_tokens": row["input_tokens"],
+        "output_tokens": row["output_tokens"],
+        "blocked": row["blocked"],
+        "quota_tokens_per_month": int(plan.get("quota_tokens_per_month") or 0) if plan else 0,
+        "balance_cents": pipeline.balance_of(key["developer_id"]),
+    })
+
+
+@bp.get("/v1/health")
+def health():
+    return jsonify({"ok": True, "version": "0.1.0"})
