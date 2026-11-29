@@ -60,7 +60,27 @@ def _order_row(order_id: int) -> dict | None:
     return dict(row) if row else None
 
 
+def _is_expired(order: dict) -> bool:
+    expire_at = order.get("expire_at")
+    if not expire_at:
+        return False
+    try:
+        from datetime import datetime as _dt
+
+        return _dt.strptime(str(expire_at)[:19], "%Y-%m-%d %H:%M:%S") < _dt.now()
+    except ValueError:
+        return False
+
+
+def _effective_status(order: dict) -> str:
+    status = order.get("status") or "CREATED"
+    if status in ("CREATED", "READY", "PENDING", "UNKNOWN") and _is_expired(order):
+        return "EXPIRED"
+    return status
+
+
 def _order_payload(order: dict) -> dict:
+    status = _effective_status(order)
     return {
         "id": order["id"],
         "sku_id": order["sku_id"],
@@ -68,7 +88,9 @@ def _order_payload(order: dict) -> dict:
         "amount_cents": order.get("amount_cents") or 0,
         "amount_yuan": round((order.get("amount_cents") or 0) / 100, 2),
         "currency": order.get("currency") or "CNY",
-        "status": order.get("status") or "CREATED",
+        "status": status,
+        "expired": status == "EXPIRED",
+        "expire_at": order.get("expire_at") or "",
         "pay_url": order.get("pay_url") or "",
         "qr_url": order.get("qr_url") or "",
         "checkout_url": "/api/checkout?order=" + str(order["id"]),
@@ -77,13 +99,11 @@ def _order_payload(order: dict) -> dict:
 
 
 def _store_order(dev_id: int, sku: dict) -> dict:
+    """每次购买都生成新订单/新支付链接，不复用旧单。"""
+    import uuid as _uuid
+
     c = hp.conn()
-    key = "kagae-topup-%d-%s" % (dev_id, sku["sku_id"])
-    row = db.fetch_one(c, "SELECT * FROM opcpay_orders WHERE developer_id = ? AND sku_id = ?"
-                          " AND status IN ('CREATED','READY','PENDING') ORDER BY id DESC LIMIT 1",
-                       (dev_id, sku["sku_id"]))
-    if row:
-        return dict(row)
+    key = "kagae-topup-%d-%s-%s" % (dev_id, sku["sku_id"], _uuid.uuid4().hex[:12])
     cents = int(round(float(sku.get("price") or 0) * 100))
     db.execute(c,
                "INSERT INTO opcpay_orders(developer_id, sku_id, display_name, amount_cents, idempotency_key)"
@@ -109,9 +129,10 @@ def _purchase(dev_id: int, order: dict) -> dict:
         db.execute(c, "SELECT 1")
         raise
     db.execute(c,
-               "UPDATE opcpay_orders SET pay_url=?, qr_url=?, status=?, updated_at=? WHERE id=?",
+               "UPDATE opcpay_orders SET pay_url=?, qr_url=?, status=?, expire_at=?, updated_at=? WHERE id=?",
                (result.get("purchase_url") or "", result.get("purchase_qr_code") or "",
-                str(result.get("status") or "READY"), hp.fmt(hp.now()), order["id"]))
+                str(result.get("status") or "READY"), result.get("expire_time") or None,
+                hp.fmt(hp.now()), order["id"]))
     return dict(db.fetch_one(c, "SELECT * FROM opcpay_orders WHERE id = ?", (order["id"],)))
 
 
@@ -215,8 +236,9 @@ def api_order_status(order_id: int):
         db.execute(hp.conn(), "UPDATE opcpay_orders SET status=?, updated_at=? WHERE id=?",
                    (status, hp.fmt(hp.now()), order_id))
     updated = _order_row(order_id)
-    return jsonify({"ok": True, "status": status, "checked_at": result.get("checked_at"),
-                    "order": _order_payload(updated), "quota": _access(dev["id"])})
+    payload = _order_payload(updated)
+    return jsonify({"ok": True, "status": payload["status"], "checked_at": result.get("checked_at"),
+                    "order": payload, "quota": _access(dev["id"])})
 
 
 @bp.get("/api/billing/qr/<int:order_id>.svg")

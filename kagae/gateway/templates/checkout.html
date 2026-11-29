@@ -18,6 +18,11 @@
       <section class="card pay-main">
         <h3>订单 #{{ order.id }}</h3>
         <p class="amount">{{ '%.2f'|format(order.amount_yuan) }} 元</p>
+        {% if order.expired %}
+        <p class="status err">支付链接已失效</p>
+        <p class="dim">超过有效期的支付链接不能再付款，请重新下单。</p>
+        <a class="btn primary block" href="/api#billing" style="margin-top:16px">重新购买</a>
+        {% else %}
         <p class="dim">支付后额度会自动到账：{{ '%.2f'|format(order.amount_yuan) }} 元 ≈ {{ order.amount_yuan * 10000000 }} tokens</p>
         <div class="qr-wrap">
           {% if order.pay_url %}
@@ -28,6 +33,7 @@
         </div>
         <a class="btn primary block" href="{{ order.pay_url or '#' }}" target="_blank" rel="noopener">用支付宝付款</a>
         <p class="dim tiny">手机扫码，或点上面的按钮唤起支付宝。页面跳转不代表已付款。</p>
+        {% endif %}
       </section>
       <section class="card pay-side">
         <h3>订单状态</h3>

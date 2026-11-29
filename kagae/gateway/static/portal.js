@@ -194,8 +194,9 @@
         '<td><button data-buy="' + esc(o.sku_id) + '">购买</button></td></tr>';
     }).join('');
     var orderRows = orders.items.map(function (o) {
-      var label = { READY: '待支付', PENDING: '待支付', PAID: '已支付', REFUNDED: '已退款', UNKNOWN: '待确认', CREATED: '待支付', ERROR: '创建失败' }[o.status] || o.status;
-      return '<tr><td>#' + o.id + '</td><td>' + o.amount_yuan.toFixed(2) + ' 元</td><td>' + esc(label) + '</td>' +
+      var label = { READY: '待支付', PENDING: '待支付', PAID: '已支付', REFUNDED: '已退款', UNKNOWN: '待确认', CREATED: '待支付', ERROR: '创建失败', EXPIRED: '已失效' }[o.status] || o.status;
+      return '<tr><td>#' + o.id + '</td><td>' + o.amount_yuan.toFixed(2) + ' 元</td><td>' +
+        (o.status === 'EXPIRED' ? '<span class="tag">已失效</span>' : esc(label)) + '</td>' +
         '<td class="dim">' + esc(o.created_at) + '</td>' +
         '<td><a class="btn sm ghost" href="' + esc(o.checkout_url) + '">查看</a></td></tr>';
     }).join('');

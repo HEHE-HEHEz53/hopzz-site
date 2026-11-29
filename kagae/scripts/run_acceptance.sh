@@ -27,7 +27,7 @@ run() {
 
 run "P1 账户中心 + SSO" scripts/smoke_acct.py
 run "P2 A 管理台" scripts/smoke_admin.py
-run "P3 开放平台 + 网关" scripts/smoke_gateway.py
+run "P3 开放平台 + 网关" scripts/smoke_gateway.py`nrun "P3b 充值订单与失效" scripts/smoke_order_expiry.py
 run "P4 聊天站" scripts/smoke_chat.py
 run "P5 自动学习 + workers" scripts/smoke_learn.py
 run "P6 账户中心管理员" scripts/smoke_acct_admin.py
