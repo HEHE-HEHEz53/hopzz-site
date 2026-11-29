@@ -206,3 +206,64 @@ def public_account(row) -> dict:
         "avatar": row["avatar_path"] or "",
         "created_at": row["created_at"],
     }
+# ---------------------------------------------------------------- 账户中心管理员
+
+ADMIN_INITIAL_FILE = config.BASE_DIR / "INITIAL_ACCT_ADMIN.txt"
+
+
+def bootstrap_acct_admin() -> str:
+    """首次启动创建账户中心管理员（独立于 A 管理台）。"""
+    c = conn()
+    if db.fetch_one(c, "SELECT id FROM acct_admins LIMIT 1"):
+        return ""
+    username = config.env("KAGAE_ACCT_ADMIN_USER", "acctadmin") or "acctadmin"
+    password = config.env("KAGAE_ACCT_ADMIN_PASSWORD", "")
+    generated = False
+    if not password:
+        password = security.new_token(12)
+        generated = True
+    with db.transaction(c):
+        c.execute("INSERT INTO acct_admins(username, password_hash) VALUES (?,?)",
+                  (username.lower(), security.hash_password(password)))
+    if generated:
+        ADMIN_INITIAL_FILE.write_text(
+            f"账户中心管理员：{username}\n密码：{password}\n（登录后请立即修改）\n",
+            encoding="utf-8",
+        )
+        try:
+            import os
+
+            os.chmod(ADMIN_INITIAL_FILE, 0o600)
+        except OSError:
+            pass
+    return password if generated else ""
+
+
+def acct_admin_session_token() -> str:
+    return request.cookies.get(config.COOKIE_ACCT_ADMIN, "")
+
+
+def current_acct_admin():
+    token = acct_admin_session_token()
+    if not token:
+        return None
+    return db.fetch_one(
+        conn(),
+        "SELECT a.* FROM acct_admin_sessions s JOIN acct_admins a ON a.id = s.admin_id"
+        " WHERE s.token_hash = ? AND s.expires_at > ?",
+        (security.hash_token(token), fmt(now())),
+    )
+
+
+def create_acct_admin_session(admin_id: int, ip: str) -> tuple[str, str]:
+    token = security.new_token()
+    expires = now() + timedelta(hours=12)
+    db.execute(conn(), "INSERT INTO acct_admin_sessions(admin_id, token_hash, expires_at) VALUES (?,?,?)",
+               (admin_id, security.hash_token(token), fmt(expires)))
+    return token, fmt(expires)
+
+
+def set_acct_admin_cookie(resp, token: str):
+    resp.set_cookie(config.COOKIE_ACCT_ADMIN, token, max_age=12 * 3600, httponly=True,
+                    secure=config.COOKIE_SECURE, samesite="Lax", path="/")
+    return resp

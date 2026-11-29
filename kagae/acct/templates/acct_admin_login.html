@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>登录 · HOPZZ 账户管理</title>
+<link rel="stylesheet" href="/static/auth.css">
+<meta name="robots" content="noindex">
+</head>
+<body>
+  <main class="shell">
+    <header class="top">
+      <a class="brand" href="/">HOPZZ<span class="dot">·</span>ADMIN</a>
+      <span class="ver">账户中心</span>
+    </header>
+    <section class="panel">
+      <h1>管理员登录</h1>
+      <p class="sub">账户中心后台，独立密码</p>
+      <form id="f">
+        <label>账号</label>
+        <input id="username" type="text" value="acctadmin" autocomplete="username" required>
+        <label>密码</label>
+        <input id="password" type="password" autocomplete="current-password" required>
+        <div id="captcha"></div>
+        <button class="primary" type="submit" id="submit">进入</button>
+        <div class="msg" id="msg" role="status"></div>
+      </form>
+      <p class="hint">初始密码见 /opt/kagae/INITIAL_ACCT_ADMIN.txt</p>
+    </section>
+    <footer class="foot"><span>acct.hopzz.top</span><span>© 2026 HOPZZ</span></footer>
+  </main>
+  <script src="/static/auth.js" defer></script>
+  <script>
+    (function () {
+      function msg(text, ok) {
+        var box = document.getElementById('msg');
+        box.textContent = text || '';
+        box.className = 'msg ' + (ok ? 'ok' : 'err');
+      }
+      document.getElementById('f').addEventListener('submit', async function (ev) {
+        ev.preventDefault();
+        var btn = document.getElementById('submit');
+        btn.disabled = true;
+        msg('验证中…', true);
+        try {
+          await K.api('/admin/api/login', { method: 'POST', body: {
+            username: document.getElementById('username').value.trim(),
+            password: document.getElementById('password').value,
+            captcha_token: K.captchaToken(),
+          }});
+          location.href = '/admin';
+        } catch (err) { msg(err.message, false); btn.disabled = false; }
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HOPZZ 账户管理</title>
+<link rel="stylesheet" href="/static/auth.css">
+<link rel="stylesheet" href="/static/acct-admin.css">
+<meta name="robots" content="noindex">
+</head>
+<body class="admin-body">
+  <div class="wrap">
+    <header class="head">
+      <div class="brand">HOPZZ<span>ADMIN</span></div>
+      <span class="grow"></span>
+      <span id="who" class="dim"></span>
+      <button class="ghost" id="logout">退出</button>
+    </header>
+    <nav class="tabs" id="tabs">
+      <button class="active" data-tab="accounts">账户</button>
+      <button data-tab="deleted">已删除用户名</button>
+      <button data-tab="announcements">公告</button>
+      <button data-tab="messages">私信</button>
+      <button data-tab="audit">审计</button>
+    </nav>
+    <section id="view" class="view"><p class="dim">读取中…</p></section>
+  </div>
+  <div class="toast" id="toast"></div>
+  <script src="/static/auth.js" defer></script>
+  <script src="/static/acct-admin.js" defer></script>
+</body>
+</html>

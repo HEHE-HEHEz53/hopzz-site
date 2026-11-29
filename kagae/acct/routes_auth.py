@@ -81,10 +81,13 @@ def api_register():
         return utils.error(PASSWORD_RULE, 400)
 
     c = hp.conn()
-    if db.fetch_one(c, "SELECT id FROM accounts WHERE username = ?", (username.lower(),)):
-        return utils.error("用户名已被占用", 409)
     if db.fetch_one(c, "SELECT id FROM deleted_usernames WHERE username = ?", (username.lower(),)):
         return utils.error("该用户名不可注册", 409)
+    existing = db.fetch_one(c, "SELECT id, status FROM accounts WHERE username = ?", (username.lower(),))
+    if existing and existing["status"] == "deleted":
+        return utils.error("该用户名不可注册", 409)
+    if existing:
+        return utils.error("用户名已被占用", 409)
     if db.fetch_one(c, "SELECT id FROM accounts WHERE email_normalized = ?", (email,)):
         return utils.error("该邮箱已注册，请直接登录", 409)
 
@@ -212,8 +215,13 @@ def api_login():
         return utils.error("用户名或密码不对", 401)
 
     if row["status"] == "banned":
-        hp.record_attempt(identifier, ip, False)
-        return utils.error("账户已被限制", 403)
+        until = security.parse_utc(row["ban_until"])
+        if until and until < hp.now():
+            db.execute(c, "UPDATE accounts SET status='active', ban_reason=NULL, ban_until=NULL WHERE id=?",
+                       (row["id"],))
+        else:
+            hp.record_attempt(identifier, ip, False)
+            return utils.error("账户已被限制", 403)
     if row["status"] == "deleted":
         hp.record_attempt(identifier, ip, False)
         return utils.error("账户不存在", 403)
