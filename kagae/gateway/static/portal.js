@@ -29,6 +29,33 @@
     }
   }
 
+  /* 只读弹窗：看得到、可复制，点按钮才关闭 */
+  function openKeyModal(token, onClose) {
+    var mask = document.createElement('div');
+    mask.className = 'modal-mask';
+    mask.innerHTML =
+      '<div class="modal" role="dialog" aria-modal="true">' +
+      '<h3>API Key 已创建</h3>' +
+      '<p class="dim">这串密钥只显示这一次。复制保存后再关闭。</p>' +
+      '<code class="mono modal-token">' + esc(token) + '</code>' +
+      '<div class="row" style="margin-top:14px">' +
+      '<button class="primary grow" id="modal-copy">复制密钥</button>' +
+      '<button id="modal-close" disabled>关闭</button></div>' +
+      '<p class="dim tiny" style="margin-top:10px">关闭后将无法再查看明文，只能吊销重建。</p></div>';
+    document.body.appendChild(mask);
+    var closeBtn = mask.querySelector('#modal-close');
+    mask.querySelector('#modal-copy').onclick = function () {
+      copy(token, '密钥已复制');
+      closeBtn.disabled = false;
+      closeBtn.focus();
+    };
+    closeBtn.onclick = function () {
+      if (closeBtn.disabled) return;
+      document.body.removeChild(mask);
+      if (onClose) onClose();
+    };
+  }
+
   async function api(path, options) {
     var opt = options || {};
     var res = await fetch(path, {
@@ -110,13 +137,9 @@
     document.getElementById('k-create').onclick = async function () {
       try {
         var created = await api('/api/keys', { method: 'POST', body: { name: document.getElementById('k-name').value } });
-        document.getElementById('k-new').innerHTML =
-          '<div class="note" style="margin-top:14px"><div style="flex:1">' +
-          '<p class="dim" style="margin-bottom:6px">密钥只显示这一次</p>' +
-          '<code class="mono">' + esc(created.token) + '</code></div>' +
-          '<button class="sm" id="copy-key">复制</button></div>';
-        document.getElementById('copy-key').onclick = function () { copy(created.token, '密钥已复制'); };
-        keys();
+        document.getElementById('key-form').hidden = true;
+        document.getElementById('k-name').value = '';
+        openKeyModal(created.token, function () { keys(); });
       } catch (err) { toast(err.message, false); }
     };
     view.addEventListener('click', async function (ev) {

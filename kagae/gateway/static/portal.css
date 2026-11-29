@@ -83,3 +83,16 @@ tr:last-child td { border-bottom: none; }
 .status.ok { color: var(--ok); }
 .status.err { color: var(--danger); }
 @media (max-width: 760px) { .checkout { grid-template-columns: 1fr; } }
+/* API Key 弹窗 */
+.modal-mask { position: fixed; inset: 0; background: rgba(27, 28, 30, .45); display: flex;
+  align-items: center; justify-content: center; z-index: 60; padding: 20px; }
+.modal { width: min(520px, 92vw); background: var(--surface); border: 1px solid var(--line-strong);
+  border-radius: 14px; padding: 24px 24px 20px; box-shadow: 0 24px 70px rgba(0,0,0,.18); }
+.modal h3 { margin: 0 0 8px; font-size: 17px; }
+.modal-token { display: block; margin-top: 14px; padding: 12px 14px; background: var(--surface-2);
+  border: 1px solid var(--line); border-radius: 9px; font-size: 13px; word-break: break-all; user-select: all; }
+.modal .btn, .modal button { padding: 10px 16px; border-radius: 9px; border: 1px solid var(--line-strong);
+  background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
+.modal button.primary { background: var(--ink); border-color: var(--ink); color: #fff; }
+.modal button:disabled { opacity: .4; cursor: not-allowed; }
+.modal .grow { flex: 1; }

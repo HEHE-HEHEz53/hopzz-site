@@ -1,0 +1,37 @@
+const { spawn } = require('node:child_process');
+const fs = require('node:fs');
+const CHROME = 'C:\\\\Program Files\\\\Google\\\\Chrome\\\\Application\\\\chrome.exe';
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const child = spawn(CHROME, ['--headless=new','--disable-gpu','--hide-scrollbars','--remote-debugging-port=9435','--user-data-dir=D:\\\\DSH\\\\work\\\\shots\\\\kagae-modal-cp2','about:blank'], { stdio: 'ignore' });
+(async () => {
+  let target;
+  for (let i = 0; i < 80; i++) { await sleep(300);
+    try { const list = await (await fetch('http://127.0.0.1:9435/json')).json(); target = list.find(t => t.type === 'page'); if (target) break; } catch (e) {} }
+  const ws = new WebSocket(target.webSocketDebuggerUrl);
+  let id = 0; const pending = new Map(); const errs = [];
+  ws.addEventListener('message', ev => { const m = JSON.parse(ev.data); if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); } else if (m.method === 'Runtime.exceptionThrown') { errs.push(m.params.exceptionDetails.text); } });
+  await new Promise(r => ws.addEventListener('open', r, { once: true }));
+  const send = (m, p) => new Promise(res => { const mid = ++id; pending.set(mid, res); ws.send(JSON.stringify({ id: mid, method: m, params: p || {} })); });
+  const ev = async (expr) => { const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true }); return r.result && r.result.result ? r.result.result.value : (r.result && r.result.exceptionDetails ? 'ERR:' + r.result.exceptionDetails.text : null); };
+  const shot = async (name) => { const s = await send('Page.captureScreenshot', { format: 'png' }); if (s.result && s.result.data) { fs.writeFileSync('D:\\DSH\\work\\shots\\neumorphism\\' + name + '.png', Buffer.from(s.result.data, 'base64')); console.log('shot', name); } };
+  await send('Runtime.enable'); await send('Page.enable'); await send('Network.enable');
+  await send('Emulation.setDeviceMetricsOverride', { width: 1200, height: 880, deviceScaleFactor: 1, mobile: false });
+  await send('Network.setCookie', { name: 'kagae_b_session', value: 'PuDEBpm8dKB_2eWWhwf_hFZFbhtI_u4cHPz6YN0SVr0', domain: 'kagae.hopzz.top', path: '/', secure: true, httpOnly: true });
+  await send('Page.navigate', { url: 'https://kagae.hopzz.top/api' }); await sleep(2800);
+  console.log('view text:', (await ev("document.getElementById('view').textContent")).slice(0, 40));
+  await ev("document.querySelectorAll('#tabs button')[1].click()"); await sleep(1800);
+  console.log('after tab click:', (await ev("document.getElementById('view').textContent")).slice(0, 60));
+  console.log('new-key exists:', await ev("!!document.getElementById('new-key')"));
+  await ev("document.getElementById('new-key').click()"); await sleep(300);
+  await ev("document.getElementById('k-name').value='测试密钥'; document.getElementById('k-create').click()"); await sleep(2500);
+  console.log('errs:', JSON.stringify(errs.slice(0,3)));
+  await shot('K22-key-modal');
+  console.log('modal:', await ev("!!document.querySelector('.modal-mask')"));
+  console.log('token:', await ev("(document.querySelector('.modal-token')||{}).textContent || 'missing'"));
+  console.log('close disabled before copy:', await ev("document.getElementById('modal-close') ? document.getElementById('modal-close').disabled : 'no-modal'"));
+  await ev("document.getElementById('modal-copy').click()"); await sleep(300);
+  console.log('close disabled after copy:', await ev("document.getElementById('modal-close').disabled"));
+  await ev("document.getElementById('modal-close').click()"); await sleep(1600);
+  console.log('modal after close:', await ev("!!document.querySelector('.modal-mask')"));
+  ws.close(); child.kill();
+})().catch(e => { console.error(e); child.kill(); });

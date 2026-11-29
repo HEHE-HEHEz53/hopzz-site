@@ -424,7 +424,6 @@
       } else if (action === 'pg-clear') {
         playState.log = [];
         renderLog();
-      }
       } else if (action === 'upload-doc') {
         var file = document.getElementById('d-file').files[0];
         if (!file) return K.toast('先选文件', false);
