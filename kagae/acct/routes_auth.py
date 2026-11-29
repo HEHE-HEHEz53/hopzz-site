@@ -106,8 +106,11 @@ def api_register():
     link = config.SITE_ACCT + "/verify?token=" + token + "&purpose=register"
     sent = mailer.send(email, "register", code=code, link=link)
     hp.record_attempt(username.lower(), ip, True)
-    return jsonify({"ok": True, "verify_required": True, "email": email, "mail_sent": sent,
-                    "message": "注册信息已保存，完成邮箱验证后账号才会正式生效"})
+    payload = {"ok": True, "verify_required": True, "email": email, "mail_sent": sent,
+               "message": "注册信息已保存，完成邮箱验证后账号才会正式生效"}
+    if config.DEV_SHOW_CODE:
+        payload.update({"dev_code": code, "dev_link": link})
+    return jsonify(payload)
 
 
 # ---------------------------------------------------------------- 验证码/邮箱
@@ -150,8 +153,11 @@ def api_send_code():
     else:
         link = config.SITE_ACCT + "/verify?token=" + token + "&purpose=" + purpose
     sent = mailer.send(email, purpose, code=code, link=link)
-    return jsonify({"ok": True, "cooldown": config.VERIFY_CODE_COOLDOWN_SECONDS,
-                    "mail_sent": sent, "message": "验证码与验证链接已发送"})
+    payload = {"ok": True, "cooldown": config.VERIFY_CODE_COOLDOWN_SECONDS,
+               "mail_sent": sent, "message": "验证码与验证链接已发送"}
+    if config.DEV_SHOW_CODE:
+        payload.update({"dev_code": code, "dev_link": link})
+    return jsonify(payload)
 
 
 @bp.post("/api/email/verify")

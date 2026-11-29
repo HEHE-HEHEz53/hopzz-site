@@ -35,6 +35,10 @@
         password: document.getElementById('password').value,
         captcha_token: K.captchaToken(),
       }});
+      if (data.dev_link) {
+        location.href = data.dev_link.replace(location.origin, '');
+        return;
+      }
       location.href = '/verify?email=' + encodeURIComponent(data.email || '') + '&purpose=register';
     } catch (err) {
       K.showMsg(err.message, false);
