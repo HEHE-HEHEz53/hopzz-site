@@ -10,6 +10,16 @@ SMTP_PORT="${SMTP_PORT:-465}"
 SMTP_FROM="${SMTP_FROM:-$SMTP_USER}"
 SMTP_SSL="${SMTP_SSL:-1}"
 
+# QQ / Foxmail 要求「发件地址 == 认证账号」，否则会 501
+case "$SMTP_HOST" in
+  *qq.com*|*foxmail.com*)
+    if [ "$SMTP_FROM" != "$SMTP_USER" ]; then
+      echo "注意：QQ/Foxmail 要求发件地址与登录账号一致，已改为 $SMTP_USER"
+      SMTP_FROM="$SMTP_USER"
+    fi
+    ;;
+esac
+
 set_kv() {
   local key="$1" value="$2"
   if grep -q "^${key}=" "$ENV"; then
