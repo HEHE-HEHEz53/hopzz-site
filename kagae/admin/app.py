@@ -6,7 +6,23 @@ from flask import redirect
 from shared import config
 from shared.service import make_app
 
-app = make_app("admin", db_path=config.ADMIN_DB, static_folder="static", template_folder="templates")
+from . import helpers as hp
+from .routes_admin import bp as admin_bp
+
+app = make_app(
+    "admin",
+    db_path=config.ADMIN_DB,
+    static_folder="static",
+    template_folder="templates",
+    static_url_path="/admin/static",
+)
+app.register_blueprint(admin_bp)
+app.teardown_appcontext(hp.close_db)
+
+with app.app_context():
+    generated = hp.bootstrap_admin()
+    if generated:
+        print("[admin] 已生成初始管理员，密码写入 /opt/kagae/INITIAL_ADMIN.txt", flush=True)
 
 
 @app.get("/")

@@ -60,3 +60,4 @@ kagae/logs/
 kagae/backups/
 kagae/.env
 kagae-src.tar.gz
+.admin-cookie

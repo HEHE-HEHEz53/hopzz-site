@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>登录 · Kagae 管理台</title>
+<link rel="stylesheet" href="/admin/static/admin.css">
+<meta name="robots" content="noindex">
+</head>
+<body class="center">
+  <main class="card narrow">
+    <p class="kicker">KAGAE · ADMIN</p>
+    <h1>管理台登录</h1>
+    <p class="dim">独立密码，不接入 HOPZZ 账户</p>
+    <form id="f">
+      <label>账号</label>
+      <input id="username" type="text" autocomplete="username" value="admin" required>
+      <label>密码</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+      <div id="captcha"></div>
+      <button class="primary" type="submit" id="submit">进入</button>
+      <p class="msg" id="msg"></p>
+    </form>
+    <p class="dim tiny">初始密码见服务器 /opt/kagae/INITIAL_ADMIN.txt</p>
+  </main>
+  <script src="/admin/static/admin-common.js"></script>
+  <script>
+    (function () {
+      K.mountCaptcha();
+      document.getElementById('f').addEventListener('submit', async function (ev) {
+        ev.preventDefault();
+        var btn = document.getElementById('submit');
+        btn.disabled = true;
+        K.msg('验证中…', true);
+        try {
+          await K.api('/admin/api/login', { method: 'POST', body: {
+            username: document.getElementById('username').value.trim(),
+            password: document.getElementById('password').value,
+            captcha_token: K.captchaToken(),
+          }});
+          location.href = '/admin/';
+        } catch (err) { K.msg(err.message, false); btn.disabled = false; }
+      });
+    })();
+  </script>
+</body>
+</html>

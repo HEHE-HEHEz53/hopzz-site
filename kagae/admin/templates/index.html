@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kagae 管理台</title>
+<link rel="stylesheet" href="/admin/static/admin.css">
+<meta name="robots" content="noindex">
+</head>
+<body>
+  <div class="layout">
+    <aside class="side">
+      <div class="brand">KAGAE<span>ADMIN</span></div>
+      <nav id="nav">
+        <button data-tab="overview" class="active">概览</button>
+        <button data-tab="settings">设置</button>
+        <button data-tab="words">敏感词</button>
+        <button data-tab="providers">供应商</button>
+        <button data-tab="models">模型</button>
+        <button data-tab="knowledge">知识库</button>
+        <button data-tab="assistant">辅助 AI</button>
+        <button data-tab="audit">审计</button>
+      </nav>
+      <div class="side-foot">
+        <button id="logout" class="ghost">退出</button>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="bar">
+        <h2 id="tab-title">概览</h2>
+        <span id="who" class="dim"></span>
+      </header>
+      <section id="view" class="view"></section>
+    </main>
+  </div>
+  <div id="toast" class="toast"></div>
+  <script src="/admin/static/admin-common.js"></script>
+  <script src="/admin/static/admin.js"></script>
+</body>
+</html>

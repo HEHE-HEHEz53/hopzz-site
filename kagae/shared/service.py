@@ -16,12 +16,13 @@ def make_app(
     db_path: Path | str | None,
     static_folder: str | None = None,
     template_folder: str | None = None,
+    static_url_path: str = "/static",
 ) -> Flask:
     app = Flask(
         service,
         static_folder=static_folder,
         template_folder=template_folder,
-        static_url_path="/static",
+        static_url_path=static_url_path,
     )
     app.config["SERVICE"] = service
     app.config["DB_PATH"] = str(db_path)
