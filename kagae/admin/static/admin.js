@@ -61,6 +61,18 @@
       '<textarea id="s-merge-prompt" style="margin-top:10px;min-height:100px">' + esc(s.assistant_merge_prompt || '') + '</textarea>' +
       '</div>' +
       '<div class="row" style="margin-top:16px"><button class="primary" data-action="save-settings">保存设置</button></div>' +
+      '</div>' +
+      '<div class="block" style="max-width:760px">' +
+      '<h3>账户密码</h3>' +
+      '<p class="dim">修改当前管理员密码。忘记密码时，可在服务器执行 ' +
+      '<code>/opt/kagae/scripts/reset_admin_password.sh</code> 生成新密码。</p>' +
+      '<div class="row" style="margin-top:12px">' +
+      '<label style="margin:0" class="grow">原密码<input id="pw-old" type="password" autocomplete="current-password"></label>' +
+      '<label style="margin:0" class="grow">新密码<input id="pw-new" type="password" autocomplete="new-password"></label>' +
+      '<label style="margin:0" class="grow">确认新密码<input id="pw-new2" type="password" autocomplete="new-password"></label>' +
+      '</div>' +
+      '<div class="row" style="margin-top:12px"><button class="primary" data-action="save-password">修改密码</button></div>' +
+      '<div class="msg" id="pw-msg"></div>' +
       '</div>';
   }
 
