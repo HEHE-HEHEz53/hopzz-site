@@ -1,5 +1,5 @@
 """
-鲸鱼娘网盘 —— 密码保护的文件收发站
+hehez53 网盘 —— 密码保护的文件收发站
 =================================
 
 域名 f.hopzz.top
@@ -304,7 +304,7 @@ def unique_path(dest: Path) -> Path:
 
 
 # ---------------------------------------------------------------- 应用
-app = FastAPI(title="鲸鱼娘网盘", docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(title="hehez53 网盘", docs_url=None, redoc_url=None, openapi_url=None)
 
 
 @app.on_event("startup")
